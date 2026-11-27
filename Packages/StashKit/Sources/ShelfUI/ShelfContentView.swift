@@ -10,6 +10,8 @@ public enum ShelfMetrics {
     /// The region of the collapsed shelf that starts a file drag (between the top buttons and
     /// the title), in view coordinates with the origin at the bottom left.
     public static let stackDragRect = CGRect(x: 18, y: 44, width: 140, height: 112)
+    /// Height of the detail view's SwiftUI header; the AppKit item grid fills the rest.
+    public static let detailHeaderHeight: CGFloat = 56
 }
 
 /// Root view of a shelf window: the collapsed stack or the expanded detail view.
@@ -22,10 +24,17 @@ public struct ShelfContentView: View {
 
     public var body: some View {
         Group {
-            switch model.mode {
-            case .collapsed: CollapsedShelfView(model: model)
-            case .detail: DetailShelfView(model: model)
-            case .docked: DockedShelfView(model: model)
+            if let form = model.activeForm {
+                ActionFormView(form: form) { model.actions?.dismissForm() }
+                    .id(form.id)
+            } else if let progress = model.progress, model.mode != .docked {
+                ProgressShelfView(progress: progress)
+            } else {
+                switch model.mode {
+                case .collapsed: CollapsedShelfView(model: model)
+                case .detail: DetailShelfView(model: model)
+                case .docked: DockedShelfView(model: model)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

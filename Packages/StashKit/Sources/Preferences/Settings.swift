@@ -1,3 +1,4 @@
+import ActionsCore
 import DragDetection
 import Foundation
 import StashCore
@@ -32,6 +33,26 @@ public struct StashSettings: Codable, Equatable, Sendable {
     public var defaultSortOrder: ShelfSortOrder = .dateAdded
     public var intelligentNaming = true
     public var addingFilesBehavior: AddingFilesBehavior = .newShelf
+
+    // MARK: Actions (G3, G10, G12)
+    /// Actions shown directly in the shelf menu; everything else goes under "All Actions".
+    public var mainMenuActions: [String] = StashSettings.defaultMainMenuActions
+    public var outputDestination: OutputDestination = .currentShelf
+    /// Folders recently used by Copy to / Move to (4.10).
+    public var recentDestinations: [String] = []
+    public var recentActions = RecentActions()
+
+    public static let defaultMainMenuActions: [String] = [
+        ActionID.openWith, .showInFinder, .quickLook, .airDrop, .mail, .messages, .addToPhotos, .shareMore,
+        .uploadStashS3, .uploadICloud, .uploadDropbox, .uploadGoogleDrive, .uploadOneDrive, .uploadImgur,
+        .addFromClipboard, .copyItems, .copyPath,
+    ].map(\.rawValue)
+
+    public mutating func rememberDestination(_ url: URL) {
+        recentDestinations.removeAll { $0 == url.path }
+        recentDestinations.insert(url.path, at: 0)
+        if recentDestinations.count > 5 { recentDestinations.removeLast(recentDestinations.count - 5) }
+    }
 
     // MARK: General
     public var showMenuBarIcon = true
@@ -68,6 +89,10 @@ public struct StashSettings: Codable, Equatable, Sendable {
         read("defaultSortOrder", into: &defaultSortOrder)
         read("intelligentNaming", into: &intelligentNaming)
         read("addingFilesBehavior", into: &addingFilesBehavior)
+        read("mainMenuActions", into: &mainMenuActions)
+        read("outputDestination", into: &outputDestination)
+        read("recentDestinations", into: &recentDestinations)
+        read("recentActions", into: &recentActions)
         read("showMenuBarIcon", into: &showMenuBarIcon)
         read("menuBarIcon", into: &menuBarIcon)
         read("onlineFeaturesEnabled", into: &onlineFeaturesEnabled)

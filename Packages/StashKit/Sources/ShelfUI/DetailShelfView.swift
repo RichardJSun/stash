@@ -3,8 +3,8 @@ import AppKit
 import StashCore
 import SwiftUI
 
-/// The expanded shelf (E5, E6, E8, E10): header with back, title, sort and layout controls,
-/// and the item grid or list.
+/// The expanded shelf's header (E5, E6, E8, E10): back, title, sort and layout controls.
+/// The item grid below it is `ShelfCollectionController`'s scroll view.
 struct DetailShelfView: View {
     @Bindable var model: ShelfViewModel
 
@@ -49,7 +49,8 @@ struct DetailShelfView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
 
-            ShelfCollectionView(model: model)
+            // The item grid itself is an AppKit view placed here by the window controller.
+            Color.clear
         }
     }
 

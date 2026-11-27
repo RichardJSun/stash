@@ -17,6 +17,8 @@ public final class ShelfController {
     public var menuProvider: ((ShelfWindowController) -> NSMenu)?
     /// Opens the Command Bar for a shelf (⌘K).
     public var commandBarProvider: ((ShelfWindowController) -> Void)?
+    /// Shows the Recent Actions menu when ⌥ is held on an active shelf.
+    public var recentActionsProvider: ((ShelfWindowController) -> Void)?
     /// Reads the general pasteboard for ⌘V and "Add From Clipboard" (user-initiated paste only).
     public var pasteboardReader: GeneralPasteboardReading?
     /// Called whenever a shelf's contents or settings change (persistence, menus, widgets).

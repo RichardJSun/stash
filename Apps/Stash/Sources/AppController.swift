@@ -1,4 +1,6 @@
 #if canImport(AppKit)
+import Actions
+import ActionsCore
 import AppKit
 import DragDetection
 import DropIntake
@@ -16,6 +18,7 @@ final class AppController {
     let dragMonitor = GlobalDragMonitor()
     let clipboard = GeneralPasteboard()
     private(set) var menuBar: MenuBarController!
+    private(set) lazy var actions = ActionRunner(settingsStore: settingsStore)
     private var notchWindows: [NotchDropWindow] = []
     private var settingsObserver: Any?
     private var screenObserver: Any?
@@ -28,6 +31,13 @@ final class AppController {
         shelves.onChange = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: false) } }
         shelves.onClose = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: true) } }
         menuBar = MenuBarController(app: self)
+        shelves.menuProvider = { [unowned self] shelf in ActionMenu.build(for: shelf, runner: actions) }
+        shelves.commandBarProvider = { [unowned self] shelf in CommandBar.show(for: shelf, runner: actions) }
+        shelves.recentActionsProvider = { [unowned self] shelf in
+            guard let menu = ActionMenu.recentActionsMenu(for: shelf, runner: actions), let view = shelf.panel.contentView else { return }
+            menu.popUp(positioning: nil, at: NSPoint(x: 20, y: view.bounds.height - 40), in: view)
+        }
+        actions.openSettings = { [weak self] _ in self?.menuBar.openSettings?() }
         library.onChange = { [weak self] in self?.menuBar.libraryDidChange() }
 
         dragMonitor.onTrigger = { [weak self] point, _ in self?.dragTriggered(at: point) }

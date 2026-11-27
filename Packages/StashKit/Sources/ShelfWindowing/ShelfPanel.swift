@@ -10,6 +10,7 @@ public final class ShelfPanel: NSPanel {
     /// Supplies Quick Look items while this panel controls the preview panel.
     var quickLookSource: (QLPreviewPanelDataSource & QLPreviewPanelDelegate)?
     var onKeyDown: ((NSEvent) -> Bool)?
+    var onFlagsChanged: ((NSEvent) -> Void)?
 
     public init(contentRect: NSRect) {
         super.init(
@@ -35,6 +36,11 @@ public final class ShelfPanel: NSPanel {
     // steal the menu bar from the frontmost app, so never.
     override public var canBecomeKey: Bool { true }
     override public var canBecomeMain: Bool { false }
+
+    override public func flagsChanged(with event: NSEvent) {
+        onFlagsChanged?(event)
+        super.flagsChanged(with: event)
+    }
 
     override public func keyDown(with event: NSEvent) {
         if onKeyDown?(event) != true { super.keyDown(with: event) }

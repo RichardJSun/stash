@@ -20,6 +20,7 @@ public protocol ShelfActions: AnyObject {
     func receiveDrop(_ info: NSDraggingInfo, at index: Int?) -> Bool
     /// A drag out of the shelf finished with the given operation (empty set = cancelled).
     func dragOutEnded(_ ids: [UUID], operation: NSDragOperation)
+    func dismissForm()
 }
 
 /// Observable state for one shelf window.
@@ -38,6 +39,10 @@ public final class ShelfViewModel {
     /// Number shown while "Select Shelf" (⌥⇧S) is choosing a shelf (B3).
     public var selectionNumber: Int?
     public var dockedEdge: ShelfGeometry.Edge?
+    /// An action's options form shown inside the shelf (G9).
+    public var activeForm: ActionForm?
+    /// A running action's progress (uploads, ZIP, image processing).
+    public var progress: ActionProgress?
     public var isDraggingOut = false
     public var showKeepOpenIndicator = false
     public var pendingItems = 0

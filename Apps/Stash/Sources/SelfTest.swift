@@ -1,5 +1,8 @@
 #if canImport(AppKit)
+import Actions
+import ActionsCore
 import AppKit
+import PDFKit
 import DropIntake
 import Quartz
 import ShelfUI
@@ -72,6 +75,8 @@ final class SelfTest {
             try await scenarios()
             shelves.closeAll()
             try await triggersAndWindowing()
+            shelves.closeAll()
+            try await actionsScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -337,12 +342,160 @@ final class SelfTest {
         check("open URLs makes a shelf", shelves.openShelves.first?.model.shelf.items.count == 2)
     }
 
+    // MARK: Milestone 4: actions
+
+    private func actionsScenarios() async throws {
+        app.settingsStore.update { $0 = StashSettings(); $0.outputDestination = .currentShelf; $0.defaultLocation = .nearCursor }
+        let dir = workDir.appending(path: "m4", directoryHint: .isDirectory)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        func png(_ name: String, _ w: Int, _ h: Int, _ color: NSColor) throws -> URL {
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            color.setFill(); NSRect(x: 0, y: 0, width: w, height: h).fill()
+            NSString("Stash 42").draw(at: NSPoint(x: 10, y: h / 2), withAttributes: [.font: NSFont.boldSystemFont(ofSize: CGFloat(h) / 5), .foregroundColor: NSColor.black])
+            NSGraphicsContext.restoreGraphicsState()
+            let url = dir.appending(path: name)
+            try rep.representation(using: .png, properties: [:])!.write(to: url)
+            return url
+        }
+        let a = try png("alpha.png", 400, 300, .systemYellow), b = try png("beta.png", 200, 100, .systemTeal)
+        let shelf = shelves.showShelf(Shelf(), placement: .defaultLocation)
+        shelf.receive(pasteboard { $0.writeObjects([a, b] as [NSURL]) }, at: nil)
+        let runner = app.actions
+
+        // Menu (G1–G4)
+        let menu = ActionMenu.build(for: shelf, runner: runner)
+        let titles = menu.items.map(\.title)
+        check("menu sections", titles.contains("Open With") && titles.contains("Copy Path") && titles.contains("All Actions")
+              && titles.contains("Clear Shelf") && titles.contains("Customize"), "\(titles)")
+        let all = menu.items.first { $0.title == "All Actions" }?.submenu?.items.map(\.title) ?? []
+        check("image actions offered for images", all.contains("Resize…") && all.contains("Stitch…") && all.contains("Create PDF…")
+              && !all.contains("Stitch PDFs…"), "\(all)")
+        if #available(macOS 27.0, *) {
+            check("menu icons forced visible on 27", menu.items.first { $0.title == "Copy Path" }?.preferredImageVisibility == .visible)
+        }
+
+        // Clipboard actions (writing never prompts)
+        runner.run(.copyPath, on: shelf)
+        check("copy path", NSPasteboard.general.string(forType: .string)?.contains("alpha.png") == true)
+
+        // Forms (G9) and image processing (G5)
+        runner.run(.resizeImages, on: shelf)
+        await pause(0.7)
+        check("resize shows form inside shelf", shelf.model.activeForm?.title == "Resize" && shelf.panel.frame.width == 340, "\(shelf.panel.frame)")
+        await capture("20-resize-form")
+        let form = shelf.model.activeForm!
+        form.onSubmit(["mode": .choice("percent"), "percent": .number(50)])
+        shelf.dismissForm()
+        try await waitFor("resized output") { shelf.model.shelf.items.contains { $0.name.contains("200×150") } }
+        let resized = shelf.model.shelf.items.first { $0.name.contains("200×150") }
+        check("resize output is half size", resized.flatMap { NSImageRep(contentsOf: $0.url) }.map { $0.pixelsWide == 200 } == true)
+        await capture("21-after-resize")
+
+        let originals = shelf.model.shelf.items.filter { $0.url == a || $0.url == b }
+        runner.run(.convertImages, on: shelf, items: originals)
+        shelf.model.activeForm?.onSubmit(["format": .choice("public.jpeg"), "quality": .number(80)])
+        shelf.dismissForm()
+        try await waitFor("converted jpegs") { shelf.model.shelf.items.filter { $0.url.pathExtension == "jpeg" || $0.url.pathExtension == "jpg" }.count == 2 }
+        check("convert to JPEG", true)
+
+        runner.run(.stitchImages, on: shelf, items: originals)
+        shelf.model.activeForm?.onSubmit(["direction": .choice("vertical"), "spacing": .number(0)])
+        shelf.dismissForm()
+        try await waitFor("stitched") { shelf.model.shelf.items.contains { $0.name.contains("stitched") } }
+        let stitched = shelf.model.shelf.items.first { $0.name.contains("stitched") }.flatMap { NSImageRep(contentsOf: $0.url) }
+        check("stitch vertical canvas", stitched?.pixelsWide == 400 && stitched?.pixelsHigh == 400, "\(String(describing: stitched))")
+
+        runner.run(.createPDF, on: shelf, items: originals)
+        shelf.model.activeForm?.onSubmit(["name": .text("Board")])
+        shelf.dismissForm()
+        try await waitFor("pdf") { shelf.model.shelf.items.contains { $0.name == "Board.pdf" } }
+        let pdf = shelf.model.shelf.items.first { $0.name == "Board.pdf" }!
+        check("create PDF with two pages", PDFDocument(url: pdf.url)?.pageCount == 2)
+
+        runner.run(.protectPDF, on: shelf, items: [pdf])
+        shelf.model.activeForm?.onSubmit(["password": .text("secret")])
+        shelf.dismissForm()
+        try await waitFor("protected") { shelf.model.shelf.items.contains { $0.name.contains("protected") } }
+        let locked = shelf.model.shelf.items.first { $0.name.contains("protected") }.flatMap { PDFDocument(url: $0.url) }
+        check("protect PDF", locked?.isLocked == true && locked?.unlock(withPassword: "secret") == true)
+
+        runner.run(.createZIP, on: shelf, items: originals)
+        shelf.model.activeForm?.onSubmit(["name": .text("Bundle")])
+        shelf.dismissForm()
+        try await waitFor("zip") { shelf.model.shelf.items.contains { $0.name == "Bundle.zip" } }
+        check("create ZIP", (try? FileManager.default.attributesOfItem(atPath: dir.appending(path: "Bundle.zip").path)[.size] as? Int ?? 0) ?? 0 > 100)
+
+        // Copy to (G8) with recent destinations (4.10)
+        let dest = dir.appending(path: "Dest", directoryHint: .isDirectory)
+        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        runner.transfer(originals, to: dest, move: false, on: shelf)
+        check("copy to folder", fm.fileExists(atPath: dest.appending(path: "alpha.png").path)
+              && app.settingsStore.settings.recentDestinations.first == dest.path)
+
+        // Batch rename with counter and preview (E9)
+        let copies = try FileProcessing.transfer([a, b], to: dest.appending(path: "r", directoryHint: .isDirectory).creatingDirectory(), move: false)
+        let renameShelf = shelves.showShelf(Shelf(items: copies.map { DropReaderBridge.fileItem(for: $0) }), placement: .defaultLocation)
+        runner.run(.batchRename, on: renameShelf)
+        let preview = renameShelf.model.activeForm?.preview?(["format": .text("Trip {counter}"), "start": .number(5), "padding": .number(2)]) ?? ""
+        check("batch rename preview", preview.contains("alpha.png → Trip 05.png"), preview)
+        await pause(0.6)
+        await capture("22-batch-rename-form")
+        renameShelf.model.activeForm?.onSubmit(["format": .text("Trip {counter}"), "start": .number(5), "padding": .number(2), "find": .text(""), "replace": .text(""), "case": .choice("none")])
+        renameShelf.dismissForm()
+        check("batch rename applied", renameShelf.model.shelf.items.map(\.name) == ["Trip 05.png", "Trip 06.png"], "\(renameShelf.model.shelf.items.map(\.name))")
+
+        // Command Bar ranking (G11) and Recent Actions (C10)
+        let entries = CommandBar.entries(for: shelf, runner: runner).map { (id: $0.id, title: $0.title) }
+        check("command bar finds zip", CommandSearch.rank(entries, query: "zip", recent: []).first == ActionID.createZIP.rawValue)
+        check("recent actions recorded", app.settingsStore.settings.recentActions.top(3).first == ActionID.batchRename.rawValue)
+        check("recent actions menu", ActionMenu.recentActionsMenu(for: shelf, runner: runner)?.items.count ?? 0 >= 2)
+        CommandBar.show(for: shelf, runner: runner)
+        await pause(0.6)
+        await capture("23-command-bar")
+        CommandBar.dismiss()
+
+        // Shelf settings form (G15)
+        runner.run(.shelfSettings, on: shelf)
+        shelf.model.activeForm?.onSubmit(["name": .text("Renders"), "color": .choice("6"), "pinned": .bool(true), "ownSpace": .bool(false)])
+        shelf.dismissForm()
+        check("shelf settings form applies", shelf.model.shelf.customName == "Renders" && shelf.model.shelf.colorIndex == 6 && shelf.model.shelf.isPinned)
+
+        // Progress state (D14)
+        let progress = shelf.beginProgress("Uploading…") {}
+        progress.fraction = 0.4
+        await pause(0.5)
+        await capture("24-progress")
+        shelf.endProgress(message: "Link copied")
+        await pause(0.4)
+        await capture("25-status-message")
+    }
+
+    func waitFor(_ what: String, timeout: Double = 15, _ condition: () -> Bool) async throws {
+        let start = Date()
+        while !condition() {
+            if Date().timeIntervalSince(start) > timeout { check("timeout waiting for \(what)", false); return }
+            await pause(0.1)
+        }
+    }
+
     func makeFixtures2() throws -> [URL] {
         let dir = workDir.appending(path: "m3", directoryHint: .isDirectory)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let urls = [dir.appending(path: "report.pdf"), dir.appending(path: "draft.md")]
         for url in urls { try "content".write(to: url, atomically: true, encoding: .utf8) }
         return urls
+    }
+}
+#endif
+
+#if canImport(AppKit)
+extension URL {
+    func creatingDirectory() throws -> URL {
+        try FileManager.default.createDirectory(at: self, withIntermediateDirectories: true)
+        return self
     }
 }
 #endif

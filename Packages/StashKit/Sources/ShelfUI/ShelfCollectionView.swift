@@ -5,46 +5,23 @@ import SwiftUI
 
 /// Grid or list of the shelf's items, backed by NSCollectionView for native multi-selection,
 /// multi-item drag out, reordering and drops (E6, E7, E10, E14, F1).
-struct ShelfCollectionView: NSViewRepresentable {
-    let model: ShelfViewModel
-
-    func makeCoordinator() -> Coordinator { Coordinator(model: model) }
-
-    func makeNSView(context: Context) -> NSScrollView {
-        let collection = KeyCollectionView()
-        collection.coordinator = context.coordinator
-        collection.isSelectable = true
-        collection.allowsMultipleSelection = true
-        collection.backgroundColors = [.clear]
-        collection.register(ShelfItemCell.self, forItemWithIdentifier: ShelfItemCell.identifier)
-        collection.dataSource = context.coordinator
-        collection.delegate = context.coordinator
-        collection.registerForDraggedTypes([.stashItemIDs] + ShelfCollectionView.externalTypes)
-        collection.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: false)
-        collection.setDraggingSourceOperationMask(.move, forLocal: true)
-        collection.menu = context.coordinator.contextMenu
-        context.coordinator.collection = collection
-
-        let scroll = NSScrollView()
-        scroll.documentView = collection
-        scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        context.coordinator.apply(layout: model.detailLayout)
-        return scroll
-    }
-
-    func updateNSView(_ scroll: NSScrollView, context: Context) {
-        context.coordinator.reloadIfNeeded()
-    }
-
+///
+/// It is an AppKit view owned by the window controller, not an NSViewRepresentable: SwiftUI inserting
+/// a key-view-capable view during the window's frame-change layout throws on macOS 27.
+@MainActor
+public enum ShelfCollectionView {
     static var externalTypes: [NSPasteboard.PasteboardType] {
         NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) } + [.fileURL, .URL, .string, .png, .tiff]
     }
 
-    @MainActor
-    final class Coordinator: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate, NSMenuDelegate {
+    public static func make(model: ShelfViewModel) -> ShelfCollectionController { ShelfCollectionController(model: model) }
+
+}
+
+@MainActor
+public final class ShelfCollectionController: NSObject, NSCollectionViewDataSource, NSCollectionViewDelegate, NSMenuDelegate {
         let model: ShelfViewModel
+        public let scrollView = NSScrollView()
         weak var collection: NSCollectionView?
         private var shownIDs: [UUID] = []
         private var shownLayout: ShelfViewModel.DetailLayout?
@@ -55,7 +32,29 @@ struct ShelfCollectionView: NSViewRepresentable {
             self.model = model
             super.init()
             contextMenu.delegate = self
+            let collection = KeyCollectionView()
+            collection.coordinator = self
+            collection.isSelectable = true
+            collection.allowsMultipleSelection = true
+            collection.backgroundColors = [.clear]
+            collection.register(ShelfItemCell.self, forItemWithIdentifier: ShelfItemCell.identifier)
+            collection.dataSource = self
+            collection.delegate = self
+            collection.registerForDraggedTypes([.stashItemIDs] + ShelfCollectionView.externalTypes)
+            collection.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: false)
+            collection.setDraggingSourceOperationMask(.move, forLocal: true)
+            collection.menu = contextMenu
+            self.collection = collection
+            scrollView.documentView = collection
+            scrollView.drawsBackground = false
+            scrollView.hasVerticalScroller = true
+            scrollView.autohidesScrollers = true
+            apply(layout: model.detailLayout)
             observe()
+        }
+
+        public func makeFirstResponder() {
+            collection?.window?.makeFirstResponder(collection)
         }
 
         /// Re-render when the observable model changes.
@@ -110,11 +109,11 @@ struct ShelfCollectionView: NSViewRepresentable {
 
         // MARK: Data source
 
-        func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
+        public func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
             items.count
         }
 
-        func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        public func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
             let cell = collectionView.makeItem(withIdentifier: ShelfItemCell.identifier, for: indexPath) as! ShelfItemCell
             let list = items
             if indexPath.item < list.count {
@@ -126,8 +125,8 @@ struct ShelfCollectionView: NSViewRepresentable {
 
         // MARK: Selection
 
-        func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
-        func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
+        public func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
+        public func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
 
         private func syncSelection() {
             guard let collection else { return }
@@ -159,9 +158,9 @@ struct ShelfCollectionView: NSViewRepresentable {
 
         // MARK: Drag out
 
-        func collectionView(_ collectionView: NSCollectionView, canDragItemsAt indexPaths: Set<IndexPath>, with event: NSEvent) -> Bool { true }
+        public func collectionView(_ collectionView: NSCollectionView, canDragItemsAt indexPaths: Set<IndexPath>, with event: NSEvent) -> Bool { true }
 
-        func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? {
+        public func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? {
             let list = items
             guard indexPath.item < list.count else { return nil }
             let writer = ShelfPasteboard.writer(for: list[indexPath.item])
@@ -169,14 +168,14 @@ struct ShelfCollectionView: NSViewRepresentable {
             return writer
         }
 
-        func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession,
+        public func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession,
                             willBeginAt screenPoint: NSPoint, forItemsAt indexPaths: Set<IndexPath>) {
             let list = items
             draggedIDs = indexPaths.sorted().compactMap { $0.item < list.count ? list[$0.item].id : nil }
             model.isDraggingOut = true
         }
 
-        func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession,
+        public func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession,
                             endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
             model.isDraggingOut = false
             model.showKeepOpenIndicator = false
@@ -188,7 +187,7 @@ struct ShelfCollectionView: NSViewRepresentable {
 
         // MARK: Drops into the detail view (reorder and add)
 
-        func collectionView(_ collectionView: NSCollectionView, validateDrop draggingInfo: NSDraggingInfo,
+        public func collectionView(_ collectionView: NSCollectionView, validateDrop draggingInfo: NSDraggingInfo,
                             proposedIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
                             dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
             guard !model.isBrowsingFolder else { return [] }
@@ -196,7 +195,7 @@ struct ShelfCollectionView: NSViewRepresentable {
             return (draggingInfo.draggingSource as? NSCollectionView) === collectionView ? .move : .copy
         }
 
-        func collectionView(_ collectionView: NSCollectionView, acceptDrop draggingInfo: NSDraggingInfo,
+        public func collectionView(_ collectionView: NSCollectionView, acceptDrop draggingInfo: NSDraggingInfo,
                             indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation) -> Bool {
             if (draggingInfo.draggingSource as? NSCollectionView) === collectionView {
                 let ids = Set(draggingInfo.draggingPasteboard.pasteboardItems?.compactMap {
@@ -210,7 +209,7 @@ struct ShelfCollectionView: NSViewRepresentable {
 
         // MARK: Context menu (E9, E11, E12)
 
-        func menuNeedsUpdate(_ menu: NSMenu) {
+        public func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
             let ids = selectedOrClickedIDs
             guard !ids.isEmpty else { return }
@@ -263,7 +262,6 @@ struct ShelfCollectionView: NSViewRepresentable {
                 return false
             }
         }
-    }
 }
 
 extension NSPasteboard.PasteboardType {
@@ -273,7 +271,7 @@ extension NSPasteboard.PasteboardType {
 
 /// NSCollectionView that forwards keys and remembers the right-clicked item.
 final class KeyCollectionView: NSCollectionView {
-    weak var coordinator: ShelfCollectionView.Coordinator?
+    weak var coordinator: ShelfCollectionController?
     var lastRightClickedIndex: Int?
 
     override func keyDown(with event: NSEvent) {

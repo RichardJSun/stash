@@ -15,9 +15,10 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     let host: ShelfHostView
     private let glass: NSGlassEffectView
     private let reader = DropReader()
+    private lazy var collection = ShelfCollectionView.make(model: model)
     private var collapsedFrame: NSRect?
     private var watchTimer: Timer?
-    weak var owner: ShelfController?
+    public internal(set) weak var owner: ShelfController?
     var settings: StashSettings { owner?.settings ?? StashSettings() }
     var dragOutPolicy: DragOutPolicy { settings.dragOutPolicy }
     private var dockedFromFrame: NSRect?
@@ -44,7 +45,11 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         host.layoutStackOverlay(collapsed: true)
         panel.contentView = host
         panel.delegate = self
-        panel.onKeyDown = { [weak self] event in self?.handleKey(event) ?? false }
+        panel.onKeyDown = { [weak self] event in
+            self?.optionHoldTask?.cancel()
+            return self?.handleKey(event) ?? false
+        }
+        panel.onFlagsChanged = { [weak self] event in self?.flagsChanged(event) }
         model.actions = self
         startWatchingFiles()
         applySettings()
@@ -85,6 +90,62 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         model.shelf.keepInOwnSpace = value
         applySettings()
         owner?.shelfDidChange(self)
+    }
+
+    // MARK: In-shelf forms and progress (G9, D14)
+
+    private var frameBeforeForm: NSRect?
+
+    /// Shows an action's options inside the shelf, growing it to fit; the shelf stays open while
+    /// the user switches apps.
+    public func presentForm(_ form: ActionForm) {
+        if isDocked { undock() }
+        collection.scrollView.isHidden = true
+        if model.activeForm == nil { frameBeforeForm = panel.frame }
+        model.activeForm = form
+        host.layoutStackOverlay(collapsed: false)
+        let size = form.preferredSize
+        let target = ShelfGeometry.clamp(
+            NSRect(x: panel.frame.minX, y: panel.frame.maxY - size.height, width: size.width, height: size.height),
+            to: panel.screen?.visibleFrame ?? panel.frame
+        )
+        setPanelFrame(target, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        panel.makeKey()
+    }
+
+    public func dismissForm() {
+        guard model.activeForm != nil else { return }
+        model.activeForm = nil
+        collection.scrollView.isHidden = model.mode != .detail
+        restoreFrameAfterOverlay()
+    }
+
+    /// Shows progress inside a collapsed shelf; returns the object to update.
+    @discardableResult
+    public func beginProgress(_ title: String, cancel: (() -> Void)? = nil) -> ActionProgress {
+        let progress = ActionProgress(title: title, onCancel: cancel)
+        model.progress = progress
+        host.layoutStackOverlay(collapsed: false)
+        return progress
+    }
+
+    public func endProgress(message: String? = nil) {
+        model.progress = nil
+        host.layoutStackOverlay(collapsed: model.mode == .collapsed && model.activeForm == nil)
+        if let message { model.flash(message) }
+    }
+
+    private func restoreFrameAfterOverlay() {
+        let target: NSRect
+        switch model.mode {
+        case .detail: target = NSRect(x: panel.frame.minX, y: panel.frame.maxY - ShelfMetrics.detailSize.height,
+                                      width: ShelfMetrics.detailSize.width, height: ShelfMetrics.detailSize.height)
+        default: target = frameBeforeForm.map { NSRect(origin: $0.origin, size: ShelfMetrics.collapsedSize) }
+            ?? NSRect(origin: panel.frame.origin, size: ShelfMetrics.collapsedSize)
+        }
+        frameBeforeForm = nil
+        host.layoutStackOverlay(collapsed: model.mode == .collapsed && model.progress == nil)
+        setPanelFrame(target, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
     // MARK: Docking (D7)
@@ -148,14 +209,41 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         setPanelFrame(NSRect(origin: origin, size: panel.frame.size), display: true, animate: true)
     }
 
+    private var optionHoldTask: Task<Void, Never>?
+
+    /// Hold ⌥ (alone) on an active shelf to show Recent Actions (C10).
+    private func flagsChanged(_ event: NSEvent) {
+        optionHoldTask?.cancel()
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        guard flags == .option, model.activeForm == nil else { return }
+        optionHoldTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, let self,
+                  NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask) == .option,
+                  NSEvent.pressedMouseButtons == 0 else { return }
+            self.owner?.recentActionsProvider?(self)
+        }
+    }
+
     private var adjustingFrame = false
     private var moveCheck: Task<Void, Never>?
 
+    private var pendingFrame: Task<Void, Never>?
+
     /// Frame changes made by Stash itself (not by the user dragging the shelf).
+    ///
+    /// The change is applied on the next display cycle: if the same turn swapped SwiftUI content
+    /// (detail header, forms), SwiftUI must insert its AppKit-backed controls in a normal layout
+    /// pass first. Inserting them inside the window's frame-change layout throws on macOS 27.
     func setPanelFrame(_ frame: NSRect, display: Bool, animate: Bool) {
-        adjustingFrame = true
-        panel.setFrame(frame, display: display, animate: animate)
-        adjustingFrame = false
+        pendingFrame?.cancel()
+        pendingFrame = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(40))
+            guard let self, !Task.isCancelled else { return }
+            self.adjustingFrame = true
+            self.panel.setFrame(frame, display: display, animate: animate)
+            self.adjustingFrame = false
+        }
     }
 
     public func windowDidMove(_ notification: Notification) {
@@ -202,6 +290,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
                 frame.origin.y = min(max(frame.minY, visible.minY + 8), visible.maxY - size.height - 8)
             }
             target = frame
+            installCollection()
             model.mode = .detail
         } else {
             target = collapsedFrame ?? NSRect(origin: panel.frame.origin, size: ShelfMetrics.collapsedSize)
@@ -210,9 +299,24 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
             model.selection = []
         }
         host.layoutStackOverlay(collapsed: !show)
+        collection.scrollView.isHidden = !show
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         setPanelFrame(target, display: true, animate: !reduceMotion)
-        if show { panel.makeKey() }
+        if show {
+            panel.makeKey()
+            collection.makeFirstResponder()
+        }
+    }
+
+    /// Adds the detail view's item grid as a plain AppKit subview, outside any layout pass.
+    private func installCollection() {
+        let scroll = collection.scrollView
+        guard scroll.superview == nil else { return }
+        let header = ShelfMetrics.detailHeaderHeight
+        scroll.frame = NSRect(x: 4, y: 4, width: host.bounds.width - 8, height: max(0, host.bounds.height - header - 4))
+        scroll.autoresizingMask = [.width, .height]
+        scroll.isHidden = true
+        host.addSubview(scroll, positioned: .above, relativeTo: glass)
     }
 
     public func quickLook(_ ids: [UUID]) {
