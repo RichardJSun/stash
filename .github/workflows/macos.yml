@@ -36,6 +36,16 @@ jobs:
         run: scripts/ci/smoke-launch.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/captures/00-launch-macos27.png"
       - name: Self-test (in-process integration test + parity captures)
         run: scripts/ci/self-test.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/captures" macos27
+      - name: Probe input, screen and extension access
+        continue-on-error: true
+        run: |
+          swift scripts/ci/input-probe.swift || true
+          APP=build/dd/Build/Products/Release/Stash.app
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
+          sleep 3
+          pluginkit -m -A -D -v -i io.github.richardjsun.stash.share || echo "share extension not registered"
+          pluginkit -m -A -D -v -i io.github.richardjsun.stash.widgets || echo "widget extension not registered"
+          codesign -dvv "$APP/Contents/PlugIns/"*.appex 2>&1 | grep -E "Identifier|Signature|TeamIdentifier" || true
       - name: Package app
         run: ditto -c -k --keepParent build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/Stash.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -113,13 +113,24 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
 
         // MARK: Data source
 
+        /// Section 0 holds the items; section 1 the "Reveal in Finder" tile at the end of the grid (E13).
+        static let revealSection = 1
+        var showsRevealTile: Bool { !model.isBrowsingFolder && !items.isEmpty }
+
+        public func numberOfSections(in collectionView: NSCollectionView) -> Int { 2 }
+
         public func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
-            items.count
+            section == Self.revealSection ? (showsRevealTile ? 1 : 0) : items.count
         }
 
         public func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
             guard let cell = collectionView.makeItem(withIdentifier: ShelfItemCell.identifier, for: indexPath) as? ShelfItemCell else {
                 return NSCollectionViewItem()
+            }
+            if indexPath.section == Self.revealSection {
+                cell.configureRevealTile(layout: model.detailLayout)
+                cell.onDoubleClick = nil
+                return cell
             }
             let list = items
             if indexPath.item < list.count {
@@ -131,13 +142,23 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
 
         // MARK: Selection
 
+        /// Clicking the Reveal tile reveals every item instead of selecting it.
+        public func collectionView(_ collectionView: NSCollectionView, shouldSelectItemsAt indexPaths: Set<IndexPath>) -> Set<IndexPath> {
+            if indexPaths.count == 1, indexPaths.first?.section == Self.revealSection { revealAll() }
+            return indexPaths.filter { $0.section != Self.revealSection }
+        }
+
+        public func revealAll() {
+            model.actions?.reveal(model.shelf.items.map(\.id))
+        }
+
         public func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
         public func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { syncSelection() }
 
         private func syncSelection() {
             guard let collection else { return }
             let list = items
-            model.selection = Set(collection.selectionIndexPaths.compactMap { $0.item < list.count ? list[$0.item].id : nil })
+            model.selection = Set(collection.selectionIndexPaths.compactMap { $0.section == 0 && $0.item < list.count ? list[$0.item].id : nil })
         }
 
         /// Double-click: open folders inside the shelf (E8), Quick Look everything else.
@@ -164,11 +185,13 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
 
         // MARK: Drag out
 
-        public func collectionView(_ collectionView: NSCollectionView, canDragItemsAt indexPaths: Set<IndexPath>, with event: NSEvent) -> Bool { true }
+        public func collectionView(_ collectionView: NSCollectionView, canDragItemsAt indexPaths: Set<IndexPath>, with event: NSEvent) -> Bool {
+            !indexPaths.contains { $0.section == Self.revealSection }
+        }
 
         public func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? {
             let list = items
-            guard indexPath.item < list.count else { return nil }
+            guard indexPath.section == 0, indexPath.item < list.count else { return nil }
             let writer = ShelfPasteboard.writer(for: list[indexPath.item])
             (writer as? NSPasteboardItem)?.setString(list[indexPath.item].id.uuidString, forType: .stashItemIDs)
             return writer
@@ -198,6 +221,9 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
                             dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
             guard !model.isBrowsingFolder else { return [] }
             if dropOperation.pointee == .on { dropOperation.pointee = .before }
+            if proposedIndexPath.pointee.section == Self.revealSection {
+                proposedIndexPath.pointee = NSIndexPath(forItem: items.count, inSection: 0)
+            }
             return (draggingInfo.draggingSource as? NSCollectionView) === collectionView ? .move : .copy
         }
 
@@ -286,7 +312,7 @@ final class KeyCollectionView: NSCollectionView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
-        lastRightClickedIndex = indexPathForItem(at: point)?.item
+        lastRightClickedIndex = indexPathForItem(at: point).flatMap { $0.section == 0 ? $0.item : nil }
         return super.menu(for: event)
     }
 
@@ -322,6 +348,8 @@ final class ShelfItemCell: NSCollectionViewItem {
 
     func configure(item: ShelfItem, layout: ShelfViewModel.DetailLayout, model: ShelfViewModel) {
         self.item = item
+        isRevealTile = false
+        icon.contentTintColor = nil
         self.layout = layout
         nameLabel.stringValue = item.name
         nameLabel.alignment = layout == .grid ? .center : .left
@@ -331,6 +359,28 @@ final class ShelfItemCell: NSCollectionViewItem {
         refresh(model: model)
         view.needsLayout = true
     }
+
+    /// The "Reveal in Finder" tile at the end of the grid (E13).
+    func configureRevealTile(layout: ShelfViewModel.DetailLayout) {
+        item = nil
+        self.layout = layout
+        icon.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 36, weight: .light))
+        icon.contentTintColor = .secondaryLabelColor
+        nameLabel.stringValue = localized("Reveal in Finder")
+        nameLabel.alignment = layout == .grid ? .center : .left
+        detailLabel.stringValue = ""
+        chevron.isHidden = true
+        view.toolTip = localized("Reveal in Finder")
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.button)
+        view.setAccessibilityLabel(localized("Reveal in Finder"))
+        isRevealTile = true
+        updateSelection()
+        view.needsLayout = true
+    }
+
+    private(set) var isRevealTile = false
 
     func refresh(model: ShelfViewModel) {
         guard let item else { return }

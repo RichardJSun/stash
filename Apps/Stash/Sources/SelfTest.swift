@@ -2,6 +2,7 @@
 import Actions
 import ActionsCore
 import AppKit
+import ApplicationServices
 import CloudSharing
 import CloudUpload
 import DropIntake
@@ -19,12 +20,12 @@ import StashCore
 /// go through the same `receive(_:at:)` path the drag destination uses.
 @MainActor
 final class SelfTest {
-    private let app: AppController
-    private var shelves: ShelfController { app.shelves }
-    private var failures = 0
-    private let fm = FileManager.default
-    private let workDir: URL
-    private let captureDir: URL?
+    let app: AppController
+    var shelves: ShelfController { app.shelves }
+    var failures = 0
+    let fm = FileManager.default
+    let workDir: URL
+    let captureDir: URL?
 
     init(app: AppController, captureDir: URL?) {
         self.app = app
@@ -74,6 +75,8 @@ final class SelfTest {
 
     func run() async -> Int32 {
         let savedSettings = app.settingsStore.settings
+        // What this runner lets an app do; decides which checks can use real input.
+        print("SELFTEST INFO trust ax=\(AXIsProcessTrusted()) postEvents=\(CGPreflightPostEventAccess()) listenEvents=\(CGPreflightListenEventAccess()) screenCapture=\(CGPreflightScreenCaptureAccess())")
         do {
             try await scenarios()
             shelves.closeAll()
