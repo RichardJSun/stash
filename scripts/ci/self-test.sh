@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Run Stash's in-process self-test on a macOS runner and capture a screenshot whenever it asks.
+# Usage: scripts/ci/self-test.sh path/to/Stash.app capture-dir [label]
+set -uo pipefail
+APP=$1; OUT=$2; LABEL=${3:-}
+mkdir -p "$OUT"
+LOG="$OUT/selftest${LABEL:+-$LABEL}.log"
+"$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" > "$LOG" 2>&1 &
+PID=$!
+deadline=$((SECONDS + 300))
+while kill -0 "$PID" 2>/dev/null; do
+  for req in "$OUT"/*.request; do
+    [ -e "$req" ] || continue
+    name=$(basename "$req" .request)
+    screencapture -x "$OUT/${name}${LABEL:+-$LABEL}.png" || echo "screencapture failed for $name"
+    rm -f "$req"
+  done
+  if [ $SECONDS -gt $deadline ]; then echo "self-test timed out"; kill "$PID"; break; fi
+  sleep 0.2
+done
+wait "$PID"; STATUS=$?
+grep -E '^SELFTEST' "$LOG" || true
+if [ "$STATUS" -ne 0 ] || ! grep -q 'SELFTEST DONE failures=0' "$LOG"; then
+  echo "Self-test failed (exit $STATUS)"; tail -40 "$LOG"; exit 1
+fi
+echo "Self-test passed"

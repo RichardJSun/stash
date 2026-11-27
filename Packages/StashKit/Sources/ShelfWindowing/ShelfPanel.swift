@@ -1,14 +1,16 @@
 #if canImport(AppKit)
 import AppKit
-import ShelfUI
-import StashCore
-import SwiftUI
+import Quartz
 
 /// A floating, non-activating shelf window (checklist D1, D2, D4): it never takes focus from the
 /// frontmost app, floats above normal windows, follows the user across Spaces and over
 /// full-screen apps, and can be dragged by its background.
 @MainActor
 public final class ShelfPanel: NSPanel {
+    /// Supplies Quick Look items while this panel controls the preview panel.
+    var quickLookSource: (QLPreviewPanelDataSource & QLPreviewPanelDelegate)?
+    var onKeyDown: ((NSEvent) -> Bool)?
+
     public init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -33,50 +35,46 @@ public final class ShelfPanel: NSPanel {
     // steal the menu bar from the frontmost app, so never.
     override public var canBecomeKey: Bool { true }
     override public var canBecomeMain: Bool { false }
+
+    override public func keyDown(with event: NSEvent) {
+        if onKeyDown?(event) != true { super.keyDown(with: event) }
+    }
+
+    // MARK: Quick Look (E12)
+
+    // QLPreviewPanel's control methods are an informal NSObject protocol, so they are not
+    // main-actor isolated; Quick Look always calls them on the main thread.
+    override public nonisolated func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool {
+        MainActor.assumeIsolated { quickLookSource != nil }
+    }
+
+    override public nonisolated func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            panel.dataSource = quickLookSource
+            panel.delegate = quickLookSource
+        }
+    }
+
+    override public nonisolated func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        MainActor.assumeIsolated {
+            panel.dataSource = nil
+            panel.delegate = nil
+        }
+    }
 }
 
-/// Owns the open shelves and their windows.
+/// Quick Look data source for a fixed list of URLs.
 @MainActor
-public final class ShelfController {
-    private var panels: [UUID: ShelfPanel] = [:]
+final class QuickLookSource: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
+    let urls: [URL]
+    init(urls: [URL]) { self.urls = urls }
 
-    public init() {}
-
-    public var openShelfCount: Int { panels.count }
-
-    /// Shows a new empty shelf centred near `point` (screen coordinates, e.g. the cursor),
-    /// clamped to the visible frame of the screen containing that point.
-    @discardableResult
-    public func showNewShelf(near point: NSPoint) -> UUID {
-        let model = ShelfViewModel()
-        let id = model.shelf.id
-        let size = ShelfMetrics.collapsedSize
-        let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
-        var origin = NSPoint(x: point.x - size.width / 2, y: point.y - size.height / 2)
-        if let visible = screen?.visibleFrame {
-            origin.x = min(max(origin.x, visible.minX + 8), visible.maxX - size.width - 8)
-            origin.y = min(max(origin.y, visible.minY + 8), visible.maxY - size.height - 8)
-        }
-
-        let panel = ShelfPanel(contentRect: NSRect(origin: origin, size: size))
-        let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-        // TODO(Q2): take the radius from the system's concentric corner metrics instead.
-        glass.cornerRadius = 28
-        glass.contentView = NSHostingView(rootView: ShelfContentView(model: model))
-        panel.contentView = glass
-
-        model.onClose = { [weak self] in self?.close(id) }
-        panels[id] = panel
-        panel.orderFrontRegardless()
-        return id
+    nonisolated func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
+        MainActor.assumeIsolated { urls.count }
     }
 
-    public func close(_ id: UUID) {
-        panels.removeValue(forKey: id)?.close()
-    }
-
-    public func closeAll() {
-        for id in Array(panels.keys) { close(id) }
+    nonisolated func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> (any QLPreviewItem)! {
+        MainActor.assumeIsolated { urls[index] as NSURL }
     }
 }
 #endif

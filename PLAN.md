@@ -182,7 +182,7 @@ See **`Parity/checklist.md`**: groups A–Q with about 150 IDs, each with a test
 - **D2 – GitHub repo.** I need the name, and either `gh auth login` or a classic PAT.
 - **D2a – XcodeGen version.** Pin 2.49.0 (the version in this container) or match the runner?
 - **D8 – Signing risk for extensions.** With ad-hoc signing, widgets, Control Center controls and the Share extension might not load or share an App Group. A free Apple ID *Personal Team* certificate in Xcode on a Mac would fix that for personal use, and would cost nothing. I'll find out which features actually break on the CI runner and report back before asking you for anything.
-- **D4 – Sandbox.** I still recommend keeping the sandbox, so the App Group and Application Scripts work as they do in Dropover.
+- ~~**D4 – Sandbox.**~~ **Decided (owner, milestone 2): the main app is not sandboxed.** Rename, Move to/Copy to, folder monitoring and custom scripts need direct access next to the user's files, and with no App Store release the sandbox would only add bookmark plumbing. Extensions (Share, widgets, Control Center) stay sandboxed and talk to the app through its URL scheme.
 - **D6 – Alfred/Raycast and extra languages.** Defer them until after parity?
 - **OAuth apps for Dropbox, Google Drive and OneDrive.** Each needs a registered client ID. For personal use you would register your own (free) and enter the IDs in Settings, so none get committed to the public repo.
 

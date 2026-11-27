@@ -11,7 +11,8 @@ public enum PasteboardAccessReason: Sendable {
 }
 
 /// Reads the general pasteboard. Implemented with NSPasteboard in the app, faked in tests.
-public protocol GeneralPasteboardReading: Sendable {
+@MainActor
+public protocol GeneralPasteboardReading: AnyObject {
     func readItems(reason: PasteboardAccessReason) -> [ShelfItem]
 }
 

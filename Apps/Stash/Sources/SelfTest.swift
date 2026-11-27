@@ -1,0 +1,199 @@
+#if canImport(AppKit)
+import AppKit
+import DropIntake
+import Quartz
+import ShelfUI
+import ShelfWindowing
+import StashCore
+
+/// In-process integration test of the real shelf code, run on the macOS CI runners with
+/// `Stash --self-test [--capture-dir DIR]`. Each check prints PASS/FAIL; the exit code is the
+/// number of failures. Real mouse-driven drags need input-event privileges CI doesn't have, so drops
+/// go through the same `receive(_:at:)` path the drag destination uses.
+@MainActor
+final class SelfTest {
+    private let shelves: ShelfController
+    private var failures = 0
+    private let fm = FileManager.default
+    private let workDir: URL
+    private let captureDir: URL?
+
+    init(shelves: ShelfController, captureDir: URL?) {
+        self.shelves = shelves
+        self.captureDir = captureDir
+        workDir = fm.temporaryDirectory.appending(path: "stash-selftest-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+
+    func check(_ name: String, _ condition: @autoclosure () -> Bool, _ detail: @autoclosure () -> String = "") {
+        if condition() {
+            print("SELFTEST PASS \(name)")
+        } else {
+            failures += 1
+            print("SELFTEST FAIL \(name) \(detail())")
+        }
+    }
+
+    func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    /// Signals the capture script and waits for it to take a screenshot.
+    func capture(_ name: String) async {
+        guard let captureDir else { return }
+        let marker = captureDir.appending(path: "\(name).request")
+        fm.createFile(atPath: marker.path, contents: nil)
+        print("SELFTEST CAPTURE \(name)")
+        for _ in 0..<100 where fm.fileExists(atPath: marker.path) { await pause(0.1) }
+    }
+
+    func pasteboard(with writer: (NSPasteboard) -> Void) -> NSPasteboard {
+        let pb = NSPasteboard(name: NSPasteboard.Name("io.github.richardjsun.stash.selftest.\(UUID().uuidString)"))
+        pb.clearContents()
+        writer(pb)
+        return pb
+    }
+
+    func makeFixtures() throws -> [URL] {
+        try fm.createDirectory(at: workDir.appending(path: "Folder/Inner"), withIntermediateDirectories: true)
+        let image = NSImage(size: NSSize(width: 64, height: 48), flipped: false) { rect in
+            NSColor.systemTeal.setFill(); rect.fill(); return true
+        }
+        let png = NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+        let urls = [workDir.appending(path: "b-photo.png"), workDir.appending(path: "a-notes.txt"), workDir.appending(path: "Folder")]
+        try png.write(to: urls[0])
+        try "hello".write(to: urls[1], atomically: true, encoding: .utf8)
+        try "x".write(to: workDir.appending(path: "Folder/inside.txt"), atomically: true, encoding: .utf8)
+        return urls
+    }
+
+    func run() async -> Int32 {
+        do {
+            try await scenarios()
+        } catch {
+            check("fixtures", false, "\(error)")
+        }
+        shelves.closeAll()
+        try? fm.removeItem(at: workDir)
+        print("SELFTEST DONE failures=\(failures)")
+        return Int32(failures)
+    }
+
+    private func scenarios() async throws {
+        let fixtures = try makeFixtures()
+        let point = NSPoint(x: (NSScreen.main?.frame.midX ?? 600) - 200, y: (NSScreen.main?.frame.midY ?? 400) + 100)
+
+        // Empty shelf + panel behaviour (D1, D2)
+        let shelf = shelves.showShelf(near: point)
+        await pause(0.5)
+        check("panel visible", shelf.panel.isVisible)
+        check("panel does not activate app", !NSApp.isActive)
+        check("panel joins all spaces",
+              shelf.panel.collectionBehavior.contains(.canJoinAllSpaces) && shelf.panel.collectionBehavior.contains(.fullScreenAuxiliary))
+        check("empty title", shelf.model.shelf.title == "Drop files here")
+        await capture("01-empty-shelf")
+
+        // Drop files by reference (E1, E2)
+        let filesPB = pasteboard { $0.writeObjects(fixtures as [NSURL]) }
+        check("drop files accepted", shelf.receive(filesPB, at: nil))
+        check("three items", shelf.model.shelf.items.count == 3, "\(shelf.model.shelf.items.map(\.name))")
+        check("files kept by reference", shelf.model.shelf.items.allSatisfy { $0.kind == .file && fixtures.contains($0.url) })
+        check("duplicate drop ignored", { shelf.receive(filesPB, at: nil); return shelf.model.shelf.items.count == 3 }())
+
+        // Text, link and image data (E1)
+        let textPB = pasteboard { $0.setString("Meeting notes\nsecond line", forType: .string) }
+        shelf.receive(textPB, at: nil)
+        let text = shelf.model.shelf.items.last
+        check("text becomes a .txt file", text?.kind == .text && text?.url.pathExtension == "txt"
+              && (try? String(contentsOf: text!.url, encoding: .utf8)) == "Meeting notes\nsecond line")
+        let linkPB = pasteboard {
+            $0.writeObjects([URL(string: "https://example.com/page")! as NSURL])
+            $0.setString("Example Page", forType: NSPasteboard.PasteboardType("public.url-name"))
+        }
+        shelf.receive(linkPB, at: nil)
+        let link = shelf.model.shelf.items.last
+        check("link becomes a .webloc", link?.kind == .link && link?.name == "Example Page.webloc"
+              && link?.linkTarget?.absoluteString == "https://example.com/page")
+        let imagePB = pasteboard { pb in
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8, bitsPerSample: 8,
+                                       samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                       bytesPerRow: 0, bitsPerPixel: 0)!
+            pb.setData(rep.representation(using: .png, properties: [:]), forType: .png)
+        }
+        shelf.receive(imagePB, at: nil)
+        check("image data becomes a .png", shelf.model.shelf.items.last?.url.pathExtension == "png"
+              && shelf.model.shelf.items.last?.kind == .received)
+        check("mixed title", shelf.model.shelf.title == "6 Items", shelf.model.shelf.title)
+        await pause(1.5)  // thumbnails
+        await capture("02-collapsed-stack")
+
+        // Detail view (E5, E6, E10)
+        shelf.showDetail(true)
+        await pause(0.8)
+        check("detail view expands", shelf.panel.frame.size == ShelfMetrics.detailSize, "\(shelf.panel.frame.size)")
+        await capture("03-detail-grid")
+        shelf.model.sort(by: .name)
+        check("sort by name", shelf.model.shelf.items.first?.name == "a-notes.txt", shelf.model.shelf.items.first?.name ?? "")
+        shelf.model.detailLayout = .list
+        await pause(0.6)
+        await capture("04-detail-list")
+        shelf.model.browseStack = [fixtures[2]]
+        await pause(0.3)
+        check("folder browsing lists contents", shelf.model.visibleItems.map(\.name) == ["Inner", "inside.txt"],
+              "\(shelf.model.visibleItems.map(\.name))")
+        shelf.model.browseStack = []
+        shelf.showDetail(false)
+        await pause(0.6)
+        check("detail collapses back", shelf.panel.frame.size == ShelfMetrics.collapsedSize, "\(shelf.panel.frame.size)")
+
+        // Rename (E9)
+        let photo = shelf.model.shelf.items.first { $0.name == "b-photo.png" }!
+        shelf.performRename(photo.id, to: "renamed.png")
+        let renamed = workDir.appending(path: "renamed.png")
+        check("rename moves the file", fm.fileExists(atPath: renamed.path) && shelf.model.item(photo.id)?.url == renamed)
+
+        // External move and delete (E3)
+        let moved = workDir.appending(path: "Folder/moved-notes.txt")
+        let notes = shelf.model.shelf.items.first { $0.name == "a-notes.txt" }!
+        try fm.moveItem(at: notes.url, to: moved)
+        shelf.refreshMovedFiles()
+        check("external move followed via bookmark",
+              shelf.model.item(notes.id)?.url.standardizedFileURL.resolvingSymlinksInPath() == moved.resolvingSymlinksInPath(),
+              shelf.model.item(notes.id)?.url.path ?? "removed")
+        try fm.removeItem(at: renamed)
+        shelf.refreshMovedFiles()
+        check("externally deleted file removed", shelf.model.item(photo.id) == nil)
+
+        // Copy (C7) writes file URLs to the general pasteboard (writing never prompts)
+        shelf.copyToPasteboard([notes.id])
+        let copied = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        check("copy puts file URL on pasteboard", copied?.first?.lastPathComponent == "moved-notes.txt")
+
+        // Quick Look (E12)
+        shelf.quickLook([notes.id])
+        await pause(1.0)
+        check("quick look opens", QLPreviewPanel.shared()?.isVisible == true)
+        await capture("05-quick-look")
+        QLPreviewPanel.shared()?.orderOut(nil)
+
+        // Drag-out outcomes (F2–F5)
+        let before = shelf.model.shelf.items.count
+        shelf.dragOutEnded([notes.id], operation: .copy)
+        check("copy out keeps item", shelf.model.shelf.items.count == before)
+        shelf.dragOutEnded([], operation: [])
+        check("cancelled drag keeps items", shelf.model.shelf.items.count == before)
+        shelf.dragOutEnded([notes.id], operation: .move)
+        check("move out removes item", shelf.model.shelf.items.count == before - 1)
+        let rest = shelf.model.shelf.items.map(\.id)
+        shelf.dragOutEnded(rest, operation: .move)
+        check("moving everything closes shelf", shelves.openShelfCount == 0)
+
+        // Clear via ⌥-close and multiple shelves (D8, D9)
+        let one = shelves.showShelf(near: point)
+        let two = shelves.showShelf(near: NSPoint(x: point.x + 220, y: point.y))
+        one.receive(pasteboard { $0.writeObjects([fixtures[2] as NSURL]) }, at: nil)
+        check("multiple shelves", shelves.openShelfCount == 2 && two.model.shelf.items.isEmpty)
+        one.clearShelf()
+        check("clear keeps shelf open", one.model.shelf.items.isEmpty && one.panel.isVisible)
+        shelves.closeAll()
+        check("close all", shelves.openShelfCount == 0)
+    }
+}
+#endif

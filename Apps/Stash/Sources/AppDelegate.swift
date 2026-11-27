@@ -1,6 +1,7 @@
 #if canImport(AppKit)
 import AppKit
 import DragDetection
+import DropIntake
 import ShelfWindowing
 import StashCore
 
@@ -10,10 +11,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        shelves.pasteboardReader = GeneralPasteboard()
         installStatusItem()
         HotKeyCenter.shared.register(.newShelf) { [weak self] in self?.newShelf() }
         if ProcessInfo.processInfo.environment["STASH_SMOKE_SHOW_SHELF"] == "1" {
             newShelf()  // CI smoke test: prove a panel can be shown
+        }
+        let args = CommandLine.arguments
+        if args.contains("--self-test") {
+            let capture = args.firstIndex(of: "--capture-dir").map { URL(fileURLWithPath: args[$0 + 1]) }
+            Task { @MainActor in
+                let failures = await SelfTest(shelves: shelves, captureDir: capture).run()
+                exit(failures)
+            }
         }
     }
 
@@ -35,7 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func newShelf() {
-        shelves.showNewShelf(near: NSEvent.mouseLocation)
+        shelves.showShelf(near: NSEvent.mouseLocation)
     }
 
     @objc private func newShelfFromMenu() { newShelf() }

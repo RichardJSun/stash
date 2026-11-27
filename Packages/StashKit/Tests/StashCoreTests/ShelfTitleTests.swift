@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import StashCore
 
-private func file(_ name: String) -> ShelfItem {
-    ShelfItem(kind: .file(URL(fileURLWithPath: "/tmp/\(name)")))
+func file(_ name: String, added: TimeInterval = 0) -> ShelfItem {
+    ShelfItem(url: URL(fileURLWithPath: "/tmp/\(name)"), addedAt: Date(timeIntervalSince1970: added))
 }
 
 @Test func emptyShelfInvitesDrop() {
@@ -20,10 +20,16 @@ private func file(_ name: String) -> ShelfItem {
 }
 
 @Test func mixedKindsAreItems() {
-    let items = [file("a.pdf"), ShelfItem(kind: .text("hello"))]
-    #expect(Shelf(items: items).title == "2 Items")
+    let text = ShelfItem(kind: .text, url: URL(fileURLWithPath: "/tmp/cache/snippet.txt"))
+    #expect(Shelf(items: [file("a.pdf"), text]).title == "2 Items")
 }
 
 @Test func customNameWins() {
     #expect(Shelf(items: [file("a.pdf")], customName: "Launch").title == "Launch")
+}
+
+@Test func shelfRoundTripsThroughJSON() throws {
+    let shelf = Shelf(items: [file("a.pdf")], customName: "X", isPinned: true, colorIndex: 3)
+    let data = try JSONEncoder().encode(shelf)
+    #expect(try JSONDecoder().decode(Shelf.self, from: data) == shelf)
 }

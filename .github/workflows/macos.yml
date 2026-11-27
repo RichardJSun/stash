@@ -33,7 +33,9 @@ jobs:
           xcodebuild -project Stash.xcodeproj -scheme StashApp -configuration Release \
             -destination 'platform=macOS' -derivedDataPath build/dd build
       - name: Smoke test
-        run: scripts/ci/smoke-launch.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/shelf-macos27.png"
+        run: scripts/ci/smoke-launch.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/captures/00-launch-macos27.png"
+      - name: Self-test (in-process integration test + parity captures)
+        run: scripts/ci/self-test.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/captures" macos27
       - name: Package app
         run: ditto -c -k --keepParent build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/Stash.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -44,7 +46,7 @@ jobs:
         if: always()
         with:
           name: captures-macos27
-          path: ${{ runner.temp }}/shelf-macos27.png
+          path: ${{ runner.temp }}/captures
           if-no-files-found: ignore
 
   backcompat:
@@ -62,10 +64,12 @@ jobs:
       - name: Unpack
         run: ditto -x -k "$RUNNER_TEMP/Stash.zip" "$RUNNER_TEMP/app"
       - name: Smoke test
-        run: scripts/ci/smoke-launch.sh "$RUNNER_TEMP/app/Stash.app" "$RUNNER_TEMP/shelf-macos26.png"
+        run: scripts/ci/smoke-launch.sh "$RUNNER_TEMP/app/Stash.app" "$RUNNER_TEMP/captures/00-launch-macos26.png"
+      - name: Self-test
+        run: scripts/ci/self-test.sh "$RUNNER_TEMP/app/Stash.app" "$RUNNER_TEMP/captures" macos26
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: captures-macos26
-          path: ${{ runner.temp }}/shelf-macos26.png
+          path: ${{ runner.temp }}/captures
           if-no-files-found: ignore

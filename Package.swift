@@ -8,17 +8,21 @@ let package = Package(
     name: "Stash",
     platforms: [.macOS(.v26)],
     products: [
-        .library(name: "StashKit", targets: ["StashCore", "DragDetection", "ShelfWindowing", "ShelfUI"]),
+        .library(name: "StashKit", targets: ["StashCore", "DragDetection", "DropIntake", "ShelfWindowing", "ShelfUI"]),
         .executable(name: "Stash", targets: ["Stash"]),
     ],
     targets: [
         .target(name: "StashCore", path: "\(root)/Sources/StashCore"),
         .target(name: "DragDetection", dependencies: ["StashCore"], path: "\(root)/Sources/DragDetection"),
+        .target(name: "DropIntake", dependencies: ["StashCore"], path: "\(root)/Sources/DropIntake"),
         .target(name: "ShelfUI", dependencies: ["StashCore"], path: "\(root)/Sources/ShelfUI"),
-        .target(name: "ShelfWindowing", dependencies: ["StashCore", "ShelfUI"], path: "\(root)/Sources/ShelfWindowing"),
+        .target(
+            name: "ShelfWindowing", dependencies: ["StashCore", "ShelfUI", "DropIntake"],
+            path: "\(root)/Sources/ShelfWindowing"
+        ),
         .executableTarget(
             name: "Stash",
-            dependencies: ["StashCore", "DragDetection", "ShelfWindowing", "ShelfUI"],
+            dependencies: ["StashCore", "DragDetection", "DropIntake", "ShelfWindowing", "ShelfUI"],
             path: "Apps/Stash/Sources"
         ),
         .testTarget(name: "StashCoreTests", dependencies: ["StashCore"], path: "\(root)/Tests/StashCoreTests"),

@@ -34,11 +34,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.productivity
+    # Not sandboxed (plan §7 D4): rename, Move to, folder monitoring and scripts need direct file access.
     entitlements:
       path: Config/Entitlements/App.entitlements
-      properties:
-        com.apple.security.app-sandbox: true
-        com.apple.security.files.user-selected.read-write: true
+      properties: {}
     settings:
       base:
         PRODUCT_NAME: Stash

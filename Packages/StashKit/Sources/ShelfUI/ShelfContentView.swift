@@ -6,71 +6,138 @@ import SwiftUI
 /// Sizes shared by the panel and its SwiftUI content.
 public enum ShelfMetrics {
     public static let collapsedSize = CGSize(width: 176, height: 196)
+    public static let detailSize = CGSize(width: 520, height: 460)
+    /// The region of the collapsed shelf that starts a file drag (between the top buttons and
+    /// the title), in view coordinates with the origin at the bottom left.
+    public static let stackDragRect = CGRect(x: 18, y: 44, width: 140, height: 112)
 }
 
-/// Observable state for one shelf window.
-@MainActor
-@Observable
-public final class ShelfViewModel {
-    public var shelf: Shelf
-    public var onClose: () -> Void = {}
-
-    public init(shelf: Shelf = Shelf()) {
-        self.shelf = shelf
-    }
-}
-
-/// The collapsed shelf (checklist D10–D12): close button, overflow chevron, the stack area and
-/// the title capsule. Milestone 1 renders only the empty state.
+/// Root view of a shelf window: the collapsed stack or the expanded detail view.
 public struct ShelfContentView: View {
     @Bindable var model: ShelfViewModel
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     public init(model: ShelfViewModel) {
         self.model = model
     }
 
     public var body: some View {
+        Group {
+            switch model.mode {
+            case .collapsed: CollapsedShelfView(model: model)
+            case .detail: DetailShelfView(model: model)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) { StatusBanner(message: model.statusMessage) }
+    }
+}
+
+/// D10–D15: close, grabber, chevron, the stack and the title button.
+struct CollapsedShelfView: View {
+    @Bindable var model: ShelfViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         VStack(spacing: 0) {
             HStack {
-                CircleButton(systemImage: "xmark", label: "Close shelf", action: model.onClose)
+                CircleButton(systemImage: "xmark", label: "Close shelf (⌥-click to clear)") {
+                    if NSEvent.modifierFlags.contains(.option) { model.actions?.clearShelf() } else { model.actions?.closeShelf() }
+                }
                 Spacer()
                 Capsule().fill(.secondary.opacity(0.5)).frame(width: 28, height: 4)
                 Spacer()
-                CircleButton(systemImage: "chevron.down", label: "Shelf actions") {}
+                ActionMenuButton(model: model)
             }
             .padding(.horizontal, 10)
             .padding(.top, 10)
+            .opacity(model.isDraggingOut ? 0.3 : 1)
 
-            Spacer(minLength: 0)
-            if model.shelf.items.isEmpty {
-                Image(systemName: "tray.and.arrow.down")
-                    .font(.system(size: 30, weight: .regular))
-                    .foregroundStyle(.secondary)
+            ZStack {
+                if model.shelf.items.isEmpty {
+                    VStack(spacing: 6) {
+                        Image(systemName: model.isDropTargeted ? "arrow.down.circle.fill" : "tray.and.arrow.down")
+                            .font(.system(size: 30))
+                            .symbolEffect(.bounce, value: model.isDropTargeted)
+                            .foregroundStyle(model.isDropTargeted ? Color.accentColor : .secondary)
+                    }
                     .accessibilityHidden(true)
+                } else {
+                    StackView(items: model.shelf.items, thumbnails: model.thumbnails, dimmed: model.isDraggingOut)
+                }
+                if model.pendingItems > 0 {
+                    ProgressView().controlSize(.small).offset(y: 40)
+                }
+                if model.showKeepOpenIndicator {
+                    Text("Keep Open")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(.thinMaterial, in: Capsule())
+                }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .scaleEffect(model.isDropTargeted && !reduceMotion ? 1.05 : 1)
+            .animation(.spring(duration: 0.25), value: model.isDropTargeted)
 
-            Text(model.shelf.title)
+            Button {
+                if !model.shelf.items.isEmpty { model.actions?.showDetail(true) }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(model.shelf.title).lineLimit(1).truncationMode(.middle)
+                    if !model.shelf.items.isEmpty { Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }
+                }
                 .font(.callout.weight(.medium))
-                .lineLimit(1)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
-                .background(.quaternary, in: Capsule())
-                .padding(.bottom, 12)
-        }
-        .frame(width: ShelfMetrics.collapsedSize.width, height: ShelfMetrics.collapsedSize.height)
-        .background {
-            if reduceTransparency {
-                RoundedRectangle(cornerRadius: 1, style: .continuous).fill(.background).opacity(0)
             }
+            .buttonStyle(.glass)
+            .help(model.shelf.items.isEmpty ? "Drop files, links, images or text here" : "Show all items")
+            .padding(.bottom, 12)
+            .padding(.horizontal, 10)
+            .opacity(model.isDraggingOut ? 0.3 : 1)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Shelf, \(model.shelf.title)")
     }
 }
 
-private struct CircleButton: View {
+/// The overflow chevron that opens the shelf action menu on mouse-down (D11).
+struct ActionMenuButton: View {
+    let model: ShelfViewModel
+
+    var body: some View {
+        MenuAnchor { view in model.actions?.showActionMenu(from: view) }
+            .frame(width: 24, height: 24)
+            .overlay {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .allowsHitTesting(false)
+            }
+            .glassEffect(.regular.interactive(), in: Circle())
+            .help("Shelf actions")
+            .accessibilityLabel("Shelf actions")
+            .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// An AppKit view that reports mouse-down, so menus can open on press like a pop-up button.
+struct MenuAnchor: NSViewRepresentable {
+    let onPress: (NSView) -> Void
+    func makeNSView(context: Context) -> PressView {
+        let view = PressView()
+        view.onPress = onPress
+        return view
+    }
+    func updateNSView(_ view: PressView, context: Context) { view.onPress = onPress }
+
+    final class PressView: NSView {
+        var onPress: ((NSView) -> Void)?
+        override func mouseDown(with event: NSEvent) { onPress?(self) }
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func accessibilityPerformPress() -> Bool { onPress?(self); return true }
+    }
+}
+
+struct CircleButton: View {
     let systemImage: String
     let label: String
     let action: () -> Void
@@ -85,6 +152,23 @@ private struct CircleButton: View {
         .buttonBorderShape(.circle)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// Completion and status messages appear below the shelf contents (D14).
+struct StatusBanner: View {
+    let message: String?
+    var body: some View {
+        if let message {
+            Text(message)
+                .font(.caption.weight(.medium))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.bottom, 52)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .accessibilityAddTraits(.isStaticText)
+        }
     }
 }
 #endif

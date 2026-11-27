@@ -14,7 +14,7 @@ MIN_MACOS=26.0
 #  --disable-get-task-allow-entitlement  SwiftPM otherwise runs `codesign`, which does not exist on Linux
 #  --toolset lld23                        xtool's bundled LLD 21 warns it does not support macOS; use LLD 23
 #  -platform_version macos MIN SDK        else LC_BUILD_VERSION records sdk=MIN and macOS 27 SDK behaviour stays off
-ARGS=(--package-path "$ROOT" --build-system native -c "$CONFIG" --product Stash
+ARGS=(--package-path "$ROOT" --scratch-path "$ROOT/.build/darwin-build" --build-system native -c "$CONFIG" --product Stash
   --disable-get-task-allow-entitlement --toolset /opt/lld23/toolset.json --swift-sdks-path "$SDKS"
   -Xlinker -platform_version -Xlinker macos -Xlinker "$MIN_MACOS" -Xlinker "$SDK_VERSION")
 
