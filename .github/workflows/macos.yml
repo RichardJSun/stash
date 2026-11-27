@@ -1,0 +1,71 @@
+name: macos
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  XCODEGEN_VERSION: 2.49.0
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+jobs:
+  build:
+    name: Build, test, smoke (Xcode 27.2, macOS 27)
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Package tests
+        run: swift test
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build app
+        run: |
+          xcodebuild -project Stash.xcodeproj -scheme StashApp -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build/dd build
+      - name: Smoke test
+        run: scripts/ci/smoke-launch.sh build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/shelf-macos27.png"
+      - name: Package app
+        run: ditto -c -k --keepParent build/dd/Build/Products/Release/Stash.app "$RUNNER_TEMP/Stash.zip"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Stash-app
+          path: ${{ runner.temp }}/Stash.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: captures-macos27
+          path: ${{ runner.temp }}/shelf-macos27.png
+          if-no-files-found: ignore
+
+  backcompat:
+    name: Run the SDK-27 build on macOS 26
+    needs: build
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Stash-app
+          path: ${{ runner.temp }}
+      - name: Unpack
+        run: ditto -x -k "$RUNNER_TEMP/Stash.zip" "$RUNNER_TEMP/app"
+      - name: Smoke test
+        run: scripts/ci/smoke-launch.sh "$RUNNER_TEMP/app/Stash.app" "$RUNNER_TEMP/shelf-macos26.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: captures-macos26
+          path: ${{ runner.temp }}/shelf-macos26.png
+          if-no-files-found: ignore

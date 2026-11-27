@@ -1,0 +1,48 @@
+# XcodeGen spec (pinned: XcodeGen 2.49.0). `xcodegen generate` -> Stash.xcodeproj (git-ignored).
+name: Stash
+options:
+  bundleIdPrefix: io.github.richardjsun
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  StashKit:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Free, personal-use build: ad-hoc signing, no Developer ID or notarization (plan §7).
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  StashApp:
+    type: application
+    platform: macOS
+    sources:
+      - Apps/Stash/Sources
+    dependencies:
+      - package: StashKit
+        product: StashKit
+    info:
+      path: Apps/Stash/Info.plist
+      properties:
+        CFBundleDisplayName: Stash
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+    entitlements:
+      path: Config/Entitlements/App.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+    settings:
+      base:
+        PRODUCT_NAME: Stash
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.richardjsun.stash
+        ENABLE_HARDENED_RUNTIME: NO
+    scheme:
+      testTargets: []
