@@ -333,6 +333,18 @@ struct GeneralSettings: View {
                 .disabled(!model.settings.showMenuBarIcon)
             }
             Section {
+                LabeledContent("Alfred") {
+                    Button("Install Workflow…") { Integrations.installAlfred() }.disabled(Integrations.alfredWorkflow == nil)
+                }
+                LabeledContent("Raycast") {
+                    Button("Show Script Commands") { Integrations.revealRaycast() }.disabled(Integrations.raycastScripts == nil)
+                }
+            } header: {
+                Text("Launchers")
+            } footer: {
+                Text("In Raycast, add the folder that opens as a Script Commands directory. Shortcuts actions and Control Center controls are available without setup.").font(.caption)
+            }
+            Section {
                 Toggle("Allow network features (cloud uploads)", isOn: $model.settings.onlineFeaturesEnabled)
             } footer: { Text("Stash has no analytics or crash reporting. Turning this off disables every cloud upload.").font(.caption) }
         }
@@ -344,6 +356,30 @@ struct GeneralSettings: View {
         } message: {
             Text("Without it you can't drop onto the menu bar, and shelves are harder to reach in full-screen apps. Open Stash again from Finder to show Settings.")
         }
+    }
+}
+
+/// Installs the Alfred workflow and Raycast script commands shipped in the app bundle (N7).
+@MainActor
+enum Integrations {
+    static var alfredWorkflow: URL? { Bundle.main.url(forResource: "Stash", withExtension: "alfredworkflow") }
+    static var raycastScripts: URL? { Bundle.main.url(forResource: "Raycast", withExtension: nil) }
+
+    /// Alfred imports a workflow when the file is opened.
+    static func installAlfred() {
+        guard let alfredWorkflow else { return }
+        NSWorkspace.shared.open(alfredWorkflow)
+    }
+
+    /// Copies the scripts somewhere stable (the app may move) and shows them in Finder.
+    static func revealRaycast() {
+        guard let raycastScripts else { return }
+        let fm = FileManager.default
+        let target = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "Stash/Raycast")
+        try? fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: target)
+        try? fm.copyItem(at: raycastScripts, to: target)
+        NSWorkspace.shared.activateFileViewerSelecting([target])
     }
 }
 

@@ -705,6 +705,10 @@ final class SelfTest {
 
         // Custom action presets come from the same fields the shelf forms use (G13)
         let fields = ActionRunner.presetFields(for: .resizeImages)?.map(\.id) ?? []
+        // N7: launcher integrations can be installed from Settings
+        check("Alfred workflow bundled for install", Integrations.alfredWorkflow != nil)
+        check("Raycast scripts bundled for install", Integrations.raycastScripts != nil)
+
         // P5: the string catalog compiled into six localizations
         let languages = Set(Bundle.main.localizations)
         check("six localizations bundled", ["en", "de", "nl", "zh-Hans", "it", "es"].allSatisfy(languages.contains), "\(languages.sorted())")

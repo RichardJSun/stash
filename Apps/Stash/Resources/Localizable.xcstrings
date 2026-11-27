@@ -5041,6 +5041,41 @@
         }
       }
     },
+    "In Raycast, add the folder that opens as a Script Commands directory. Shortcuts actions and Control Center controls are available without setup." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in Raycast den geöffneten Ordner als Verzeichnis für Skriptbefehle hinzu. Kurzbefehle-Aktionen und Steuerelemente im Kontrollzentrum sind ohne Einrichtung verfügbar."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg in Raycast de geopende map toe als map voor scriptopdrachten. Opdrachten-acties en regelaars in het bedieningspaneel werken zonder configuratie."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Raycast 中，将打开的文件夹添加为脚本命令目录。快捷指令操作和控制中心控件无需设置即可使用。"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Raycast, aggiungi la cartella che si apre come directory dei comandi script. Le azioni di Comandi Rapidi e i controlli di Centro di Controllo funzionano senza configurazione."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Raycast, añade la carpeta que se abre como directorio de comandos de script. Las acciones de Atajos y los controles del centro de control funcionan sin configuración."
+          }
+        }
+      }
+    },
     "Include subfolders" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5072,6 +5107,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incluir subcarpetas"
+          }
+        }
+      }
+    },
+    "Install Workflow…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arbeitsablauf installieren …"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installeer workflow…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装工作流程…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installa flusso di lavoro…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalar flujo…"
           }
         }
       }
@@ -5387,6 +5457,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir al iniciar sesión"
+          }
+        }
+      }
+    },
+    "Launchers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchers"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动器"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launcher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanzadores"
           }
         }
       }
@@ -8852,6 +8957,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar acciones instantáneas al arrastrar"
+          }
+        }
+      }
+    },
+    "Show Script Commands" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skriptbefehle zeigen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon scriptopdrachten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示脚本命令"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra comandi script"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar comandos de script"
           }
         }
       }
