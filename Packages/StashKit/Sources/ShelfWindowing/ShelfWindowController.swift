@@ -114,6 +114,8 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         if isDocked { undock() }
         collection.scrollView.isHidden = true
         if model.activeForm == nil { frameBeforeForm = panel.frame }
+        // A form takes typing, so the shelf becomes key (without activating Stash: it's a panel).
+        panel.makeKey()
         model.activeForm = form
         host.layoutStackOverlay(collapsed: false)
         let size = form.preferredSize

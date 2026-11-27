@@ -135,9 +135,19 @@ struct ActionFormView: View {
         .padding(12)
         .onAppear {
             for f in form.fields where values[f.id] == nil { values[f.id] = f.initial }
-            let first = form.fields.filter(isVisible).first { if case .text = $0.kind { true } else if case .number = $0.kind { true } else { false } }
-            DispatchQueue.main.async { focused = first?.id }
+            DispatchQueue.main.async { focusFirstField() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            if focused == nil { focusFirstField() }
+        }
+    }
+
+    private func focusFirstField() {
+        focused = form.fields.filter(isVisible).first {
+            if case .text = $0.kind { return true }
+            if case .number = $0.kind { return true }
+            return false
+        }?.id
     }
 
     private var current: [String: FormValue] {

@@ -52,8 +52,9 @@ extension SelfTest {
         defer { source.close() }
         func shakeOpensShelf(_ label: String, flags: String = "none", shake: Int = 5) async -> ShelfWindowController? {
             let before = shelves.openShelfCount
-            await drive("\(label)-start", ["flags \(flags)", "down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 140)) \(Int(grab.y + 20))", "sleep 150",
-                                          "shake \(shake)", "sleep 400"])
+            // Like a person: start dragging, then hold the modifier (a ⇧-click would change Finder's selection).
+            await drive("\(label)-start", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 60)) \(Int(grab.y + 10))", "flags \(flags)",
+                                          "drag \(Int(grab.x + 140)) \(Int(grab.y + 20))", "sleep 150", "shake \(shake)", "sleep 400"])
             for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
             return shelves.openShelfCount > before ? shelves.openShelves.last : nil
         }
@@ -177,10 +178,12 @@ extension SelfTest {
     private func widgetGalleryExploration(visible: NSRect) async {
         run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.widgets"])
         guard let dir = captureDir else { return }
-        // Finder offers "Edit Widgets…" in the background menu of an empty folder window too.
-        guard let empty = try? workDir.appending(path: "Empty Folder").creatingDirectory(),
-              let window = await openFinderWindow(on: empty) else { return }
-        await drive("desktop-menu", ["rclick \(Int(window.midX)) \(Int(window.midY))", "sleep 800"])
+        // "Edit Widgets…" is in the desktop's own menu: close Finder's windows (⌥⌘W), right-click the desktop.
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
+        await pause(0.6)
+        let spot = NSPoint(x: visible.maxX - 160, y: visible.midY)
+        await drive("desktop-menu", ["flags command,option", "key 13", "flags none", "sleep 800",
+                                     "rclick \(Int(spot.x)) \(Int(spot.y))", "sleep 800"])
         await capture("72-desktop-menu")
         guard let item = await axCenter(of: "Edit Widgets…", in: "com.apple.finder") else {
             print("SELFTEST INFO no Edit Widgets item")
