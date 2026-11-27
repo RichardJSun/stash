@@ -232,6 +232,62 @@ public final class ActionRunner {
 
     // MARK: Forms (G9)
 
+    /// Values a custom action supplies instead of asking (G13).
+    private var preset: [String: FormValue]?
+
+    func present(_ form: ActionForm, on shelf: ShelfWindowController) {
+        if let preset {
+            var values = Dictionary(uniqueKeysWithValues: form.fields.map { ($0.id, $0.initial) })
+            values.merge(preset) { _, new in new }
+            self.preset = nil
+            form.onSubmit(values)
+        } else {
+            shelf.presentForm(form)
+        }
+    }
+
+    /// Runs a custom action: its built-in action with stored parameters, no form (G13).
+    public func run(_ custom: CustomAction, on shelf: ShelfWindowController, items explicit: [ShelfItem]? = nil) {
+        let items = explicit ?? targetItems(of: shelf)
+        guard custom.action.isAvailable(for: items) else {
+            shelf.model.flash("“\(custom.name)” doesn't apply to these items")
+            return
+        }
+        let values = custom.parameters.compactMapValues { PresetValue(encoded: $0).map(Self.formValue) }
+        switch custom.action {
+        case .copyTo, .moveTo:
+            guard let folder = values["folder"]?.url else { run(custom.action, on: shelf, items: items); return }
+            settingsStore.update { $0.recentActions.record(custom.id.uuidString) }
+            transfer(items, to: folder, move: custom.action == .moveTo, on: shelf)
+        case .openWith:
+            if let app = values["app"]?.url { open(items.map(\.url), with: app) } else { run(.openWith, on: shelf, items: items) }
+        default:
+            preset = values
+            run(custom.action, on: shelf, items: items)
+            preset = nil
+        }
+    }
+
+    public static func formValue(_ p: PresetValue) -> FormValue {
+        switch p {
+        case .text(let s): .text(s)
+        case .number(let n): .number(n)
+        case .bool(let b): .bool(b)
+        case .choice(let c): .choice(c)
+        case .folder(let f): .folder(f.isEmpty ? nil : URL(fileURLWithPath: f))
+        }
+    }
+
+    public static func presetValue(_ v: FormValue) -> PresetValue {
+        switch v {
+        case .text(let s): .text(s)
+        case .number(let n): .number(n)
+        case .bool(let b): .bool(b)
+        case .choice(let c): .choice(c)
+        case .folder(let u): .folder(u?.path ?? "")
+        }
+    }
+
     func askResize(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
         let form = ActionForm(title: "Resize", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Resize", fields: [
@@ -246,7 +302,7 @@ public final class ActionRunner {
             let mode = Self.resizeMode(from: v)
             self.process(.resizeImages, items, on: shelf, title: "Resizing…") { try FileProcessing.resize(urls, mode: mode) }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     public static func resizeMode(from v: [String: FormValue]) -> ImageMath.ResizeMode {
@@ -270,7 +326,7 @@ public final class ActionRunner {
             let quality = (v["quality"]?.double ?? 85) / 100
             self.process(.convertImages, items, on: shelf, title: "Converting…") { try FileProcessing.convert(urls, to: type, quality: quality) }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func askCompress(_ items: [ShelfItem], on shelf: ShelfWindowController) {
@@ -282,7 +338,7 @@ public final class ActionRunner {
             let quality = Double(v["quality"]?.string ?? "0.7") ?? 0.7
             self.process(.compressImages, items, on: shelf, title: "Compressing…") { try FileProcessing.compress(urls, quality: quality) }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func askStitch(_ items: [ShelfItem], on shelf: ShelfWindowController) {
@@ -296,7 +352,7 @@ public final class ActionRunner {
             let spacing = Int(v["spacing"]?.double ?? 0)
             self.process(.stitchImages, items, on: shelf, title: "Stitching…") { [try FileProcessing.stitch(urls, direction: direction, spacing: spacing)] }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func askName(_ id: ActionID, _ items: [ShelfItem], on shelf: ShelfWindowController, defaultName: String, ext: String,
@@ -310,7 +366,7 @@ public final class ActionRunner {
             let name = (raw.isEmpty ? defaultName : raw).replacingOccurrences(of: "/", with: "-")
             self.process(id, items, on: shelf, title: "Working…") { try work(name) }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func askPassword(_ items: [ShelfItem], on shelf: ShelfWindowController) {
@@ -323,7 +379,7 @@ public final class ActionRunner {
             guard !password.isEmpty else { shelf.model.flash("Enter a password"); return }
             self.process(.protectPDF, items, on: shelf, title: "Protecting…") { try FileProcessing.protectPDFs(urls, password: password) }
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func askBatchRename(_ items: [ShelfItem], on shelf: ShelfWindowController) {
@@ -357,7 +413,7 @@ public final class ActionRunner {
             }
             shelf.model.flash(failures == 0 ? "Renamed \(items.count) items" : "\(failures) items couldn't be renamed")
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 
     func chooseFolder(for items: [ShelfItem], move: Bool, on shelf: ShelfWindowController) {
@@ -390,7 +446,7 @@ public final class ActionRunner {
             if v["pinned"]?.bool != shelf.model.shelf.isPinned { shelf.setPinned(v["pinned"]?.bool ?? false) }
             shelf.setKeepInOwnSpace(v["ownSpace"]?.bool ?? false)
         }
-        shelf.presentForm(form)
+        present(form, on: shelf)
     }
 }
 #endif

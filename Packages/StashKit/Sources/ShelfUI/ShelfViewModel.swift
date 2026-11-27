@@ -41,6 +41,13 @@ public final class ShelfViewModel {
     public var dockedEdge: ShelfGeometry.Edge?
     /// An action's options form shown inside the shelf (G9).
     public var activeForm: ActionForm?
+    /// The Instant Action the drag is hovering, previewed inside the shelf (H2).
+    public var instantPreview: InstantPreview?
+    public struct InstantPreview: Equatable, Sendable {
+        public var title: String
+        public var symbol: String
+        public init(title: String, symbol: String) { self.title = title; self.symbol = symbol }
+    }
     /// A running action's progress (uploads, ZIP, image processing).
     public var progress: ActionProgress?
     public var isDraggingOut = false

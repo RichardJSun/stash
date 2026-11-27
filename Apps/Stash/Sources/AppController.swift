@@ -19,6 +19,7 @@ final class AppController {
     let clipboard = GeneralPasteboard()
     private(set) var menuBar: MenuBarController!
     private(set) lazy var actions = ActionRunner(settingsStore: settingsStore)
+    private(set) lazy var instantActions = InstantActionsController(runner: actions)
     private var notchWindows: [NotchDropWindow] = []
     private var settingsObserver: Any?
     private var screenObserver: Any?
@@ -38,10 +39,23 @@ final class AppController {
             menu.popUp(positioning: nil, at: NSPoint(x: 20, y: view.bounds.height - 40), in: view)
         }
         actions.openSettings = { [weak self] _ in self?.menuBar.openSettings?() }
-        library.onChange = { [weak self] in self?.menuBar.libraryDidChange() }
+        actions.extraActions = { [unowned self] items in userActions(for: items) }
+        instantActions.shelves = { [unowned self] in shelves.openShelves }
+        library.onChange = { [weak self] in
+            guard let self else { return }
+            menuBar.libraryDidChange()
+            WidgetSnapshot.write(library.library)
+        }
+        IntentHost.app = self
+        services.app = self
+        NSApp.servicesProvider = services
+        NSUpdateDynamicServices()
 
         dragMonitor.onTrigger = { [weak self] point, _ in self?.dragTriggered(at: point) }
-        dragMonitor.onDragStateChange = { [weak self] dragging in self?.notchWindows.forEach { $0.setDragging(dragging) } }
+        dragMonitor.onDragStateChange = { [weak self] dragging in
+            self?.notchWindows.forEach { $0.setDragging(dragging) }
+            self?.instantActions.dragStateChanged(dragging)
+        }
         dragMonitor.isSuppressed = { [weak self] in
             // No new shelf while the pointer is over an existing one (it can take the drop).
             let point = NSEvent.mouseLocation
@@ -97,6 +111,10 @@ final class AppController {
         case .captureScreen, .captureWindow, .captureArea: screenshotHandler?(shortcut)
         }
     }
+
+    /// Set by the Settings window: jump to a section (stash://settings?section=…).
+    var settingsSectionRequest: ((String?) -> Void)?
+    let services = ServicesProvider()
 
     /// Set by the Screenshots module (milestone 7).
     var screenshotHandler: ((GlobalShortcut) -> Void)?
@@ -176,8 +194,27 @@ final class AppController {
 
 #if canImport(AppKit)
 extension AppController {
+    /// Custom actions and scripts as menu / Command Bar entries (G13, G14).
+    func userActions(for items: [ShelfItem]) -> [ActionRunner.ExtraAction] {
+        let s = settings
+        let customs = s.customActions.filter { $0.action.isAvailable(for: items) }.map { custom in
+            ActionRunner.ExtraAction(id: custom.id.uuidString, title: custom.name, symbol: custom.action.symbol,
+                                     inMainMenu: custom.showInMainMenu) { [unowned self] shelf, items in
+                actions.run(custom, on: shelf, items: items)
+            }
+        }
+        let scripts = items.isEmpty ? [] : s.customScripts.map { script in
+            ActionRunner.ExtraAction(id: script.id.uuidString, title: script.name, symbol: "terminal",
+                                     inMainMenu: script.showInMainMenu) { shelf, items in
+                ScriptRunner.run(script, on: shelf, items: items)
+            }
+        }
+        return customs + scripts
+    }
+
     /// Files passed on the command line or dropped on the app icon become a shelf (N6, N8).
     func openURLs(_ urls: [URL]) {
+        for command in urls.compactMap(StashURL.init) { handle(command) }
         let files = urls.filter(\.isFileURL).map(DropReaderBridge.fileItem(for:))
         shelves.addFromIntegration(files)
     }

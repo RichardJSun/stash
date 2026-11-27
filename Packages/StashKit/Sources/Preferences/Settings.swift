@@ -54,6 +54,11 @@ public struct StashSettings: Codable, Equatable, Sendable {
         if recentDestinations.count > 5 { recentDestinations.removeLast(recentDestinations.count - 5) }
     }
 
+    // MARK: Instant Actions, Custom Actions, Custom Scripts (H, G13, G14)
+    public var instantActions = InstantActionsConfig()
+    public var customActions: [CustomAction] = []
+    public var customScripts: [CustomScript] = []
+
     // MARK: General
     public var showMenuBarIcon = true
     public var menuBarIcon: MenuBarIcon = .tray
@@ -93,6 +98,9 @@ public struct StashSettings: Codable, Equatable, Sendable {
         read("outputDestination", into: &outputDestination)
         read("recentDestinations", into: &recentDestinations)
         read("recentActions", into: &recentActions)
+        read("instantActions", into: &instantActions)
+        read("customActions", into: &customActions)
+        read("customScripts", into: &customScripts)
         read("showMenuBarIcon", into: &showMenuBarIcon)
         read("menuBarIcon", into: &menuBarIcon)
         read("onlineFeaturesEnabled", into: &onlineFeaturesEnabled)

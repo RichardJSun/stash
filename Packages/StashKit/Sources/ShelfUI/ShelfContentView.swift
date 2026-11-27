@@ -95,7 +95,14 @@ struct CollapsedShelfView: View {
             .opacity(model.isDraggingOut ? 0.3 : 1)
 
             ZStack {
-                if model.shelf.items.isEmpty {
+                if let preview = model.instantPreview {
+                    VStack(spacing: 8) {
+                        Image(systemName: preview.symbol).font(.system(size: 30))
+                        Text(preview.title).font(.callout.weight(.medium)).multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                    .transition(.opacity)
+                } else if model.shelf.items.isEmpty {
                     VStack(spacing: 6) {
                         Image(systemName: model.isDropTargeted ? "arrow.down.circle.fill" : "tray.and.arrow.down")
                             .font(.system(size: 30))

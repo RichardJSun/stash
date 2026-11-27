@@ -2,8 +2,8 @@
 import Actions
 import ActionsCore
 import AppKit
-import PDFKit
 import DropIntake
+import PDFKit
 import Quartz
 import ShelfUI
 import Preferences
@@ -77,6 +77,8 @@ final class SelfTest {
             try await triggersAndWindowing()
             shelves.closeAll()
             try await actionsScenarios()
+            shelves.closeAll()
+            try await userActionsScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -471,6 +473,71 @@ final class SelfTest {
         shelf.endProgress(message: "Link copied")
         await pause(0.4)
         await capture("25-status-message")
+    }
+
+    // MARK: Milestone 5: custom actions, scripts, Instant Actions
+
+    private func userActionsScenarios() async throws {
+        let dir = try workDir.appending(path: "m5", directoryHint: .isDirectory).creatingDirectory()
+        let image = dir.appending(path: "photo.png")
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 300, pixelsHigh: 200, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        try rep.representation(using: .png, properties: [:])!.write(to: image)
+        let out = try dir.appending(path: "Out", directoryHint: .isDirectory).creatingDirectory()
+        let script = dir.appending(path: "echo.sh")
+        try "#!/bin/sh\nfor f in \"$@\"; do basename \"$f\"; done\n".write(to: script, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        let failing = dir.appending(path: "fail.sh")
+        try "#!/bin/sh\necho 'boom' >&2\nexit 3\n".write(to: failing, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: failing.path)
+
+        let half = CustomAction(name: "Half Size", action: .resizeImages, parameters: ["mode": "c:percent", "percent": "n:50"], showInMainMenu: true)
+        let archive = CustomAction(name: "File to Out", action: .copyTo, parameters: ["folder": "f:\(out.path)"])
+        let echo = CustomScript(name: "List Names", path: script.path, output: .copyToClipboard)
+        let fail = CustomScript(name: "Fails", path: failing.path)
+        app.settingsStore.update {
+            $0 = StashSettings()
+            $0.outputDestination = .currentShelf
+            $0.customActions = [half, archive]
+            $0.customScripts = [echo, fail]
+            $0.instantActions.slots[3] = InstantActionSlot(target: .custom(archive.id), symbol: "tray.and.arrow.down.fill", colorIndex: 6)
+        }
+        let shelf = shelves.showShelf(Shelf(), placement: .defaultLocation)
+        shelf.receive(pasteboard { $0.writeObjects([image as NSURL]) }, at: nil)
+
+        // Custom actions (G13): in the main menu, run without a form
+        let menu = ActionMenu.build(for: shelf, runner: app.actions)
+        check("custom action in main menu", menu.items.contains { $0.title == "Half Size" })
+        check("custom script in All Actions", menu.items.first { $0.title == "All Actions" }?.submenu?.items.contains { $0.title == "List Names" } == true)
+        app.actions.run(half, on: shelf)
+        check("custom action shows no form", shelf.model.activeForm == nil)
+        try await waitFor("custom resize output") { shelf.model.shelf.items.contains { $0.name.contains("150×100") } }
+        check("custom resize result", shelf.model.shelf.items.contains { $0.name.contains("150×100") })
+        app.actions.run(archive, on: shelf, items: [shelf.model.shelf.items[0]])
+        check("custom copy to preset folder", fm.fileExists(atPath: out.appending(path: "photo.png").path))
+
+        // Custom scripts (G14): arguments, clipboard output, logs, failure message
+        ScriptRunner.run(echo, on: shelf, items: [shelf.model.shelf.items[0]])
+        try await waitFor("script output") { NSPasteboard.general.string(forType: .string) == "photo.png" }
+        check("script output copied", NSPasteboard.general.string(forType: .string) == "photo.png")
+        check("script output log written", (try? String(contentsOf: ScriptRunner.logURLs(for: echo).output, encoding: .utf8))?.contains("photo.png") == true)
+        let result = await ScriptRunner.run(fail, paths: [image.path])
+        check("failing script reports error", !result.succeeded && result.status == 3 && result.error.contains("boom"))
+        check("error log written", (try? String(contentsOf: ScriptRunner.logURLs(for: fail).error, encoding: .utf8))?.contains("boom") == true)
+
+        // Instant Actions (H1–H6): bolt appears under empty shelves during a drag
+        let empty = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: shelf.panel.frame.midX - 260, y: shelf.panel.frame.midY)))
+        app.instantActions.dragStateChanged(true)
+        await pause(0.5)
+        check("bolt under empty shelf", app.instantActions.isBarVisible(for: empty))
+        check("no bolt under a full shelf", !app.instantActions.isBarVisible(for: shelf))
+        await capture("30-instant-actions-bolt")
+        app.instantActions.dragStateChanged(false)
+        check("bolt hidden after drag", !app.instantActions.isBarVisible(for: empty))
+        let slot = app.settingsStore.settings.instantActions.slots[3]
+        try? fm.removeItem(at: out.appending(path: "photo.png"))
+        app.instantActions.run(slot, items: [DropReader.fileItem(for: image)], on: empty)
+        check("instant action runs on dragged items", fm.fileExists(atPath: out.appending(path: "photo.png").path) && empty.model.shelf.items.isEmpty)
     }
 
     func waitFor(_ what: String, timeout: Double = 15, _ condition: () -> Bool) async throws {

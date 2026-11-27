@@ -33,6 +33,9 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
             super.init()
             contextMenu.delegate = self
             let collection = KeyCollectionView()
+            // A layout must be set before registering items: an NSCollectionView without one runs in
+            // legacy mode, and switching modes later drops registrations ("could not dequeue").
+            collection.collectionViewLayout = NSCollectionViewFlowLayout()
             collection.coordinator = self
             collection.isSelectable = true
             collection.allowsMultipleSelection = true
@@ -104,6 +107,7 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
                 flow.sectionInset = NSEdgeInsets(top: 4, left: 12, bottom: 12, right: 12)
             }
             collection?.collectionViewLayout = flow
+            collection?.register(ShelfItemCell.self, forItemWithIdentifier: ShelfItemCell.identifier)
             collection?.reloadData()
         }
 
@@ -114,7 +118,9 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
         }
 
         public func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
-            let cell = collectionView.makeItem(withIdentifier: ShelfItemCell.identifier, for: indexPath) as! ShelfItemCell
+            guard let cell = collectionView.makeItem(withIdentifier: ShelfItemCell.identifier, for: indexPath) as? ShelfItemCell else {
+                return NSCollectionViewItem()
+            }
             let list = items
             if indexPath.item < list.count {
                 cell.configure(item: list[indexPath.item], layout: model.detailLayout, model: model)
