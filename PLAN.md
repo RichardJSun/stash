@@ -157,11 +157,13 @@ See **`Parity/checklist.md`**: groups A–Q with about 150 IDs, each with a test
 8. **Cloud sharing (no hosting).** Bring-your-own storage, S3-compatible first (R2 etc., I6), then iCloud Drive, Imgur, Dropbox, Google Drive, OneDrive (I2–I10). The built-in Stash Cloud and its Worker (I1) are ➖ out of scope.
 9. **Settings, onboarding and polish.** Settings (O), lifecycle (P1, P2, P4; no commerce), Intelligent Naming (M4), localization, the macOS 27 polish pass (Q1–Q7), the screenshot parity review, and an ad-hoc-signed build (a zip or unsigned DMG from CI releases). No notarization.
 
-**Status (2026-11-27): milestones 1–9 are implemented on branch `m2-core`, merged to `main` once CI is green.**
-The checklist's status summary lists what is ✅ in CI and which 🟨 rows still need a real Mac, a team-signed
-build or real provider accounts. Verification ended up as an in-process self-test (`Stash --self-test`, run by
-`scripts/ci/self-test.sh` on both runners) rather than XCUITest: it drives the real panels, menus and forms
-without Accessibility permission and captures screenshots into the `captures-*` artifacts.
+**Status (2026-11-27): milestones 1–9 are implemented and merged to `main`.** 131 checklist rows are ✅ in CI,
+3 are ➖ by decision, and 3 remain for the owner's Mac or sign-off (I2 iCloud Drive, N4 Control Center
+controls, N5 desktop widget); see the checklist's status summary.
+Verification ended up as an in-process self-test (`Stash --self-test`, run by `scripts/ci/self-test.sh` on both
+runners) instead of XCUITest. It drives the real panels, menus and forms without Accessibility permission. Real
+pointer and keyboard input comes from `scripts/ci/drive.swift`, which the runner's shell is allowed to run, and a
+second pass turns on Reduce Transparency and Increase Contrast.
 
 ## 6. Verification (unchanged, plus additions)
 - Linux, on every change:

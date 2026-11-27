@@ -214,32 +214,33 @@ Shelf Activation · Shelf Interaction (Customize Action Menu, Advanced…: alway
 
 ---
 
-## Status summary (2026-11-27, branch state after milestone 9)
+## Status summary (2026-11-27, after milestone 9 and the verification pass)
 
-**93 ✅ · 41 🟨 · 3 ➖** (I1 Stash Cloud, P3 trial/purchase, N9 Finder Sync extra).
+**131 ✅ · 3 🟨 · 3 ➖** (➖: I1 Stash Cloud, P3 trial/purchase, N9 Finder Sync extra).
 
-Evidence for ✅ rows: the Linux `swift test` suites (shake traces, shortcut defaults, ignored apps, drag-out
-policy, batch rename, folder rules, SigV4/S3/OAuth request shaping, naming) and the in-process self-test
-that the `macos` workflow runs on macOS 27 and macOS 26 (`Stash --self-test`, ~150 checks, `SELFTEST DONE
-failures=0`), with screenshots uploaded as the `captures-macos27` / `captures-macos26` artifacts
-(empty/stacked/detail shelves, docking, forms, command bar, Instant Actions, every Settings section,
-onboarding, What's New, named shelf).
+How the ✅ rows are verified, all in the `macos` workflow on macOS 27 (and re-run on macOS 26):
+- **Linux `swift test`**: shake traces, shortcuts, ignored apps, drag-out policy, batch rename, folder rules,
+  SigV4/S3/OAuth request shaping, naming.
+- **In-process self-test** (`Stash --self-test`, ~200 checks): the real panels, menus, forms, Settings,
+  integrations and upload flows, with screenshots in the `captures-macos27` / `captures-macos26` artifacts.
+- **Real input**: the runner's shell may post events, so `scripts/ci/self-test.sh` runs `scripts/ci/drive.swift`
+  for the gestures the self-test asks for. It shakes real drags started in Finder, holds modifiers, restarts the
+  Dock, drops file promises, moves and hovers shelves, presses Esc and Tab, ⌘-clicks, and drags out into Finder
+  windows on the same and on another volume. The same driver reads the app's accessibility tree the way
+  VoiceOver does.
+- **Accessibility display pass**: a second run with Reduce Transparency and Increase Contrast turned on, with
+  the status-message contrast measured from the captures (WCAG AA 4.5:1 over white and black).
 
-🟨 rows are implemented but not yet verified, for one of three reasons:
+Stand-ins, where the runner cannot do the real thing (all called out in the self-test):
+- A4: the notch geometry is simulated; the runner has no notch.
+- I3–I5: Dropbox, Google Drive and OneDrive run against recorded API responses, not live accounts.
+- K5/B7: `screencapture` is replaced by a stand-in that records Stash's arguments, because macOS writes
+  nothing without Screen Recording permission, which CI cannot grant to the app.
+- M4: a stand-in model; the runner has no Apple Intelligence.
 
-1. **Needs a person at a real Mac** (CI has no real pointer, notch, Dock, Spaces or Screen Recording grant):
-   A4 notch, A5 drop on the menu bar, A8 Dock stacks, A9, B7/K5 built-in capture, C11/F2/F5/F6 live drag
-   semantics, D3 Open/Save panels, D4 grabber hover, D9 ⌥-click ×, D13 async-drop spinners, D15 dimming,
-   D16 tooltips, D17 low-disk warning, E7 multi-select, E11 trash from detail view, E13 Reveal tile,
-   E15 URL tooltips, F7 external-disk safety, G7, H2 preview, H6 promise drags, J1/J2 clipboard reads
-   (need a user action by design, Q6), L1 click-to-Settings, L4 hide-icon alert, P2 login item approval,
-   Q1/Q4/Q5 visual accessibility passes.
-2. **Needs a team-signed build** (decision D8: ad-hoc signing only for now): I2 iCloud Drive, N1 Share
-   extension, N4 Control Center controls, N5 widget rendering.
-3. **Needs real provider accounts** (request signing and parsing are unit-tested against recorded shapes):
-   I3 Dropbox, I4 Google Drive, I5 OneDrive, I10 remembered upload options.
-
-M4 runs in CI with a stand-in model (`SELFTEST INFO on-device model available: false` on the runner); the
-Foundation Models path itself needs Apple Intelligence hardware.
-P5 strings were translated for this project (scripts/l10n/strings.tsv) and are checked in CI; review by
-native speakers is welcome.
+**Still 🟨, needing the owner's Mac or sign-off:**
+- **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
+  and a signed-in iCloud account (decision D8).
+- **N4 Control Center controls, N5 desktop widget**: the extension registers with the system (`pluginkit`
+  in CI), but the runner's desktop never opens the widget gallery or the Control Center editor, so adding
+  and rendering them has to be checked on a real Mac.
