@@ -1,0 +1,236 @@
+#if canImport(AppKit)
+import AppKit
+import Preferences
+import ServiceManagement
+import StashCore
+import SwiftUI
+
+/// First-launch onboarding, reused as the Quick Start Guide (P1), plus "New in This Version".
+@MainActor
+final class OnboardingController {
+    static let completedKey = "OnboardingCompleted.v1"
+    static let lastVersionKey = "LastLaunchedVersion"
+    private var window: NSWindow?
+    private var whatsNew: NSWindow?
+    unowned let app: AppController
+
+    init(app: AppController) { self.app = app }
+
+    var shouldShowOnLaunch: Bool { !UserDefaults.standard.bool(forKey: Self.completedKey) }
+
+    func show() {
+        if window == nil {
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 500),
+                             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.isMovableByWindowBackground = true
+            w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: OnboardingView(model: app.settingsWindow.model) { [weak self] action in
+                self?.finish(action)
+            })
+            w.center()
+            window = w
+        }
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    var isVisible: Bool { window?.isVisible == true }
+
+    func closeAll() {
+        window?.close()
+        whatsNew?.close()
+    }
+
+    private func finish(_ action: OnboardingView.Finish) {
+        UserDefaults.standard.set(true, forKey: Self.completedKey)
+        window?.close()
+        if action == .openSettings { app.settingsWindow.show() }
+    }
+
+    /// Records the running version; returns true if it changed since the last launch (not first launch).
+    func noteVersion() -> Bool {
+        let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        let last = UserDefaults.standard.string(forKey: Self.lastVersionKey)
+        UserDefaults.standard.set(current, forKey: Self.lastVersionKey)
+        return last != nil && last != current
+    }
+
+    func showWhatsNew() {
+        if whatsNew == nil {
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 440),
+                             styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.titlebarAppearsTransparent = true
+            w.title = "New in Stash"
+            w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: WhatsNewView { [weak w] in w?.close() })
+            w.center()
+            whatsNew = w
+        }
+        NSApp.activate()
+        whatsNew?.makeKeyAndOrderFront(nil)
+    }
+}
+
+struct OnboardingView: View {
+    enum Finish { case done, openSettings }
+    @Bindable var model: SettingsModel
+    let onFinish: (Finish) -> Void
+    @State private var page = 0
+    @State private var loginEnabled = SMAppService.mainApp.status == .enabled
+    private let pageCount = 5
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                switch page {
+                case 0: welcome
+                case 1: openShelf
+                case 2: collect
+                case 3: actions
+                default: personalize
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 48)
+            .padding(.top, 36)
+            .transition(.opacity)
+            .id(page)
+            HStack {
+                HStack(spacing: 6) {
+                    ForEach(0..<pageCount, id: \.self) { i in
+                        Circle().fill(i == page ? Color.accentColor : Color.secondary.opacity(0.3)).frame(width: 7, height: 7)
+                    }
+                }
+                .accessibilityElement()
+                .accessibilityLabel("Page \(page + 1) of \(pageCount)")
+                Spacer()
+                if page > 0 { Button("Back") { withAnimation { page -= 1 } } }
+                if page < pageCount - 1 {
+                    Button("Continue") { withAnimation { page += 1 } }.keyboardShortcut(.defaultAction)
+                } else {
+                    Button("Open Settings") { onFinish(.openSettings) }
+                    Button("Get Started") { onFinish(.done) }.keyboardShortcut(.defaultAction)
+                }
+            }
+            .controlSize(.large)
+            .padding(20)
+        }
+        .frame(width: 620, height: 500)
+    }
+
+    private func page(symbol: String, tint: Color, title: String, text: String, @ViewBuilder extra: () -> some View = { EmptyView() }) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: symbol)
+                .font(.system(size: 52, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 104, height: 104)
+                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .accessibilityHidden(true)
+            Text(title).font(.largeTitle.bold()).multilineTextAlignment(.center)
+            Text(text).font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            extra()
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var welcome: some View {
+        VStack(spacing: 16) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 128, height: 128).accessibilityHidden(true)
+            Text("Welcome to Stash").font(.largeTitle.bold())
+            Text("A floating shelf for anything you drag: collect files from different places, then drop them all at once wherever they need to go.")
+                .font(.title3).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var openShelf: some View {
+        page(symbol: "hand.draw", tint: .blue, title: "Shake to open a shelf",
+             text: "Start dragging files and give the pointer a quick shake. A shelf appears right where you are.") {
+            VStack(alignment: .leading, spacing: 8) {
+                tip("keyboard", "Or press \(model.settings.globalShortcuts[.newShelf]?.displayString ?? "⌥⇧Space") for a new shelf anywhere")
+                tip("menubar.rectangle", "Drop onto the menu bar icon")
+                tip("rectangle.topthird.inset.filled", "On Macs with a notch, drop onto the notch")
+                tip("shift", "Prefer a key? Turn on modifier activation in Settings")
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var collect: some View {
+        page(symbol: "square.stack.3d.up.fill", tint: .purple, title: "Collect, then drag out",
+             text: "Drop more items onto the stack as you go. Drag the stack out to move everything at once, or click it to pick single files.") {
+            VStack(alignment: .leading, spacing: 8) {
+                tip("command", "Hold ⌘ while dragging out to move instead of copy")
+                tip("pin", "Pin a shelf to keep it around after you empty it")
+                tip("sidebar.left", "Drag a shelf to the screen edge to dock it out of the way")
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var actions: some View {
+        page(symbol: "wand.and.stars", tint: .orange, title: "Do more with your files",
+             text: "Use the menu on a shelf to resize or convert images, make PDFs and ZIPs, extract text, share, or upload to your own storage.") {
+            VStack(alignment: .leading, spacing: 8) {
+                tip("command.square", "Press ⌘K in a shelf to search every action")
+                tip("bolt.fill", "Instant Actions appear while you drag, so a drop is all it takes")
+                tip("icloud.and.arrow.up", "Upload to S3, R2, Dropbox and more with your own accounts")
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var personalize: some View {
+        page(symbol: "slider.horizontal.3", tint: .teal, title: "Make it yours", text: "You can change all of this later in Settings.") {
+            Form {
+                Toggle("Launch Stash at login", isOn: Binding(get: { loginEnabled }, set: {
+                    model.setLaunchAtLogin($0)
+                    loginEnabled = SMAppService.mainApp.status == .enabled
+                }))
+                Toggle("Shake to open a shelf", isOn: $model.settings.shakeEnabled)
+                Toggle("Intelligent Shelf Naming", isOn: $model.settings.intelligentNaming)
+                Toggle("Show menu bar icon", isOn: $model.settings.showMenuBarIcon)
+            }
+            .formStyle(.grouped)
+            .frame(maxWidth: 380)
+            .scrollDisabled(true)
+        }
+    }
+
+    private func tip(_ symbol: String, _ text: String) -> some View {
+        Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(Color.accentColor).frame(width: 22) }
+    }
+}
+
+struct WhatsNewView: View {
+    let close: () -> Void
+    private let items: [(String, String, String)] = [
+        ("tray.full", "Shelves", "Shake, notch, menu bar and shortcut activation; docking; pinned and recent shelves."),
+        ("wand.and.stars", "Actions", "Image, PDF, text and file actions, the Command Bar, Instant Actions, custom actions and scripts."),
+        ("folder.badge.gearshape", "Folder Monitoring", "Watch folders with rules and capture screenshots straight into a shelf."),
+        ("icloud.and.arrow.up", "Bring-your-own Cloud", "Upload to S3 or R2, Dropbox, Google Drive, OneDrive or Imgur and copy a link."),
+        ("sparkles", "Intelligent Shelf Naming", "On supported Macs, shelves name themselves on-device."),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text("New in Stash").font(.largeTitle.bold()).frame(maxWidth: .infinity)
+            ForEach(items, id: \.1) { symbol, title, text in
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: symbol).font(.title2).foregroundStyle(Color.accentColor).frame(width: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.headline)
+                        Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            Button("Continue", action: close).keyboardShortcut(.defaultAction).controlSize(.large).frame(maxWidth: .infinity)
+        }
+        .padding(32)
+        .frame(width: 460, height: 440)
+    }
+}
+#endif

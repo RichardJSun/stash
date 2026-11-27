@@ -23,6 +23,9 @@ final class AppController {
     private(set) lazy var instantActions = InstantActionsController(runner: actions)
     private(set) lazy var monitoring = MonitoringController(app: self)
     private(set) lazy var cloud = CloudCoordinator(settingsStore: settingsStore)
+    private(set) lazy var settingsWindow = SettingsWindowController(app: self)
+    private(set) lazy var onboarding = OnboardingController(app: self)
+    let namer = IntelligentNamer()
     private var notchWindows: [NotchDropWindow] = []
     private var settingsObserver: Any?
     private var screenObserver: Any?
@@ -32,16 +35,27 @@ final class AppController {
     func start() {
         shelves.pasteboardReader = clipboard
         shelves.referencedCacheURLs = { [weak self] in self?.library.referencedCacheURLs ?? [] }
-        shelves.onChange = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: false) } }
-        shelves.onClose = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: true) } }
+        shelves.onChange = { [weak self] window in
+            guard let self else { return }
+            library.update { $0.record(window.model.shelf, closed: false) }
+            namer.consider(window, enabled: settings.intelligentNaming)
+        }
+        shelves.onClose = { [weak self] window in
+            self?.namer.forget(window.model.shelf.id)
+            self?.library.update { $0.record(window.model.shelf, closed: true) }
+        }
         menuBar = MenuBarController(app: self)
+        menuBar.openSettings = { [unowned self] in settingsWindow.show() }
+        menuBar.openQuickStart = { [unowned self] in onboarding.show() }
+        menuBar.openWhatsNew = { [unowned self] in onboarding.showWhatsNew() }
+        settingsSectionRequest = { [unowned self] name in settingsWindow.show(section: SettingsSection(urlName: name)) }
         shelves.menuProvider = { [unowned self] shelf in ActionMenu.build(for: shelf, runner: actions) }
         shelves.commandBarProvider = { [unowned self] shelf in CommandBar.show(for: shelf, runner: actions) }
         shelves.recentActionsProvider = { [unowned self] shelf in
             guard let menu = ActionMenu.recentActionsMenu(for: shelf, runner: actions), let view = shelf.panel.contentView else { return }
             menu.popUp(positioning: nil, at: NSPoint(x: 20, y: view.bounds.height - 40), in: view)
         }
-        actions.openSettings = { [weak self] _ in self?.menuBar.openSettings?() }
+        actions.openSettings = { [weak self] name in self?.settingsWindow.show(section: SettingsSection(urlName: name)) }
         actions.extraActions = { [unowned self] items in userActions(for: items) }
         instantActions.shelves = { [unowned self] in shelves.openShelves }
         screenshotHandler = { [unowned self] shortcut in

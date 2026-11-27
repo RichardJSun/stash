@@ -50,6 +50,8 @@ public struct Shelf: Identifiable, Hashable, Sendable, Codable {
     public let id: UUID
     public var items: [ShelfItem]
     public var customName: String?
+    /// Name from Intelligent Shelf Naming (M4); never replaces `customName`.
+    public var generatedName: String?
     public var isPinned: Bool
     public var colorIndex: Int?
     public var keepInOwnSpace: Bool
@@ -71,6 +73,7 @@ public struct Shelf: Identifiable, Hashable, Sendable, Codable {
     /// Title shown under the stack: the custom name, else "N Items" / "N Files" / "N Images" (M5).
     public var title: String {
         if let customName, !customName.isEmpty { return customName }
+        if !items.isEmpty, let generatedName, !generatedName.isEmpty { return generatedName }
         return Self.defaultTitle(for: items)
     }
 

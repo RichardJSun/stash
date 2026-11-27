@@ -86,6 +86,13 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         owner?.shelfDidChange(self)
     }
 
+    /// Intelligent Shelf Naming result; ignored once the user has named the shelf.
+    public func setGeneratedName(_ name: String?) {
+        guard model.shelf.customName == nil, model.shelf.generatedName != name else { return }
+        model.shelf.generatedName = name
+        owner?.shelfDidChange(self)
+    }
+
     public func setKeepInOwnSpace(_ value: Bool) {
         model.shelf.keepInOwnSpace = value
         applySettings()

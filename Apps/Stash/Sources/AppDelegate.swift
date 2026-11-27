@@ -11,6 +11,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             app.newShelf()  // CI smoke test: prove a panel can be shown
         }
         let args = CommandLine.arguments
+        let automated = args.contains("--self-test") || ProcessInfo.processInfo.environment["STASH_SMOKE_SHOW_SHELF"] != nil
+        let upgraded = app.onboarding.noteVersion()
+        if !automated {
+            if app.onboarding.shouldShowOnLaunch { app.onboarding.show() } else if upgraded { app.onboarding.showWhatsNew() }
+        }
         if args.contains("--self-test") {
             let capture = args.firstIndex(of: "--capture-dir").map { URL(fileURLWithPath: args[$0 + 1]) }
             Task { @MainActor in
@@ -26,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if app.shelves.openShelfCount == 0 { app.menuBar.openSettings?() }
+        if app.shelves.openShelfCount == 0 { app.settingsWindow.show() }
         return false
     }
 }

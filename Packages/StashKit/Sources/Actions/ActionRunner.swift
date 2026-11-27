@@ -288,16 +288,60 @@ public final class ActionRunner {
         }
     }
 
+    /// The option fields an action asks for, so Custom Actions can store presets (G13).
+    public static func presetFields(for id: ActionID) -> [FormField]? {
+        switch id {
+        case .resizeImages:
+            return [
+                FormField("mode", "Resize by", .choice([("percent", "Percentage"), ("fit", "Fit Within"), ("width", "Width"), ("height", "Height")]), initial: .choice("percent")),
+                FormField("percent", "Scale", .number(range: 1...400, step: 5, suffix: "%"), initial: .number(50), visibleWhen: ("mode", .choice("percent"))),
+                FormField("width", "Width", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1920), visibleWhen: ("mode", .choice("fit"))),
+                FormField("height", "Height", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1080), visibleWhen: ("mode", .choice("fit"))),
+                FormField("w", "Width", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1280), visibleWhen: ("mode", .choice("width"))),
+                FormField("h", "Height", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(720), visibleWhen: ("mode", .choice("height"))),
+            ]
+        case .convertImages:
+            let types = FileProcessing.writableImageTypes
+            return [
+                FormField("format", "Format", .choice(types.map { ($0.identifier, $0.preferredFilenameExtension?.uppercased() ?? $0.identifier) }),
+                          initial: .choice(UTType.jpeg.identifier)),
+                FormField("quality", "Quality", .number(range: 10...100, step: 5, suffix: "%"), initial: .number(85)),
+            ]
+        case .compressImages:
+            return [
+                FormField("quality", "Quality", .choice([("0.9", "High Quality"), ("0.7", "Balanced"), ("0.45", "Smallest File")]), initial: .choice("0.7")),
+            ]
+        case .stitchImages:
+            return [
+                FormField("direction", "Direction", .choice([("vertical", "Vertical"), ("horizontal", "Horizontal")]), initial: .choice("vertical")),
+                FormField("spacing", "Spacing", .number(range: 0...200, step: 2, suffix: "px"), initial: .number(0)),
+            ]
+        case .protectPDF:
+            return [
+                FormField("password", "Password", .text(placeholder: "Required", secure: true), initial: .text("")),
+            ]
+        case .batchRename:
+            return [
+                FormField("format", "Format", .text(placeholder: "{name} {counter}", secure: false), initial: .text("{name} {counter}")),
+                FormField("start", "Counter starts at", .number(range: 0...100_000, step: 1, suffix: ""), initial: .number(1)),
+                FormField("padding", "Counter digits", .number(range: 0...8, step: 1, suffix: ""), initial: .number(0)),
+                FormField("find", "Find", .text(placeholder: "Optional", secure: false), initial: .text("")),
+                FormField("replace", "Replace with", .text(placeholder: "", secure: false), initial: .text("")),
+                FormField("case", "Case", .choice([("none", "Unchanged"), ("lowercase", "lowercase"), ("uppercase", "UPPERCASE"), ("capitalized", "Capitalized")]),
+                          initial: .choice("none")),
+            ]
+        case .createPDF, .stitchPDFs, .createZIP:
+            return [FormField("name", "Name", .text(placeholder: "Defaults to the shelf name", secure: false), initial: .text(""))]
+        case .copyTo, .moveTo:
+            return [FormField("folder", "Folder", .folder, initial: .folder(nil))]
+        default:
+            return nil
+        }
+    }
+
     func askResize(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
-        let form = ActionForm(title: "Resize", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Resize", fields: [
-            FormField("mode", "Resize by", .choice([("percent", "Percentage"), ("fit", "Fit Within"), ("width", "Width"), ("height", "Height")]), initial: .choice("percent")),
-            FormField("percent", "Scale", .number(range: 1...400, step: 5, suffix: "%"), initial: .number(50), visibleWhen: ("mode", .choice("percent"))),
-            FormField("width", "Width", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1920), visibleWhen: ("mode", .choice("fit"))),
-            FormField("height", "Height", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1080), visibleWhen: ("mode", .choice("fit"))),
-            FormField("w", "Width", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(1280), visibleWhen: ("mode", .choice("width"))),
-            FormField("h", "Height", .number(range: 1...20000, step: 10, suffix: "px"), initial: .number(720), visibleWhen: ("mode", .choice("height"))),
-        ]) { [weak self, weak shelf] v in
+        let form = ActionForm(title: "Resize", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Resize", fields: Self.presetFields(for: .resizeImages)!) { [weak self, weak shelf] v in
             guard let self, let shelf else { return }
             let mode = Self.resizeMode(from: v)
             self.process(.resizeImages, items, on: shelf, title: "Resizing…") { try FileProcessing.resize(urls, mode: mode) }
@@ -316,12 +360,7 @@ public final class ActionRunner {
 
     func askConvert(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
-        let types = FileProcessing.writableImageTypes
-        let form = ActionForm(title: "Convert Format", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Convert", fields: [
-            FormField("format", "Format", .choice(types.map { ($0.identifier, $0.preferredFilenameExtension?.uppercased() ?? $0.identifier) }),
-                      initial: .choice(UTType.jpeg.identifier)),
-            FormField("quality", "Quality", .number(range: 10...100, step: 5, suffix: "%"), initial: .number(85)),
-        ]) { [weak self, weak shelf] v in
+        let form = ActionForm(title: "Convert Format", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Convert", fields: Self.presetFields(for: .convertImages)!) { [weak self, weak shelf] v in
             guard let self, let shelf, let type = UTType(v["format"]?.string ?? "") else { return }
             let quality = (v["quality"]?.double ?? 85) / 100
             self.process(.convertImages, items, on: shelf, title: "Converting…") { try FileProcessing.convert(urls, to: type, quality: quality) }
@@ -331,9 +370,7 @@ public final class ActionRunner {
 
     func askCompress(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
-        let form = ActionForm(title: "Compress", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Compress", fields: [
-            FormField("quality", "Quality", .choice([("0.9", "High Quality"), ("0.7", "Balanced"), ("0.45", "Smallest File")]), initial: .choice("0.7")),
-        ]) { [weak self, weak shelf] v in
+        let form = ActionForm(title: "Compress", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Compress", fields: Self.presetFields(for: .compressImages)!) { [weak self, weak shelf] v in
             guard let self, let shelf else { return }
             let quality = Double(v["quality"]?.string ?? "0.7") ?? 0.7
             self.process(.compressImages, items, on: shelf, title: "Compressing…") { try FileProcessing.compress(urls, quality: quality) }
@@ -343,10 +380,7 @@ public final class ActionRunner {
 
     func askStitch(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
-        let form = ActionForm(title: "Stitch Images", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Stitch", fields: [
-            FormField("direction", "Direction", .choice([("vertical", "Vertical"), ("horizontal", "Horizontal")]), initial: .choice("vertical")),
-            FormField("spacing", "Spacing", .number(range: 0...200, step: 2, suffix: "px"), initial: .number(0)),
-        ]) { [weak self, weak shelf] v in
+        let form = ActionForm(title: "Stitch Images", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Stitch", fields: Self.presetFields(for: .stitchImages)!) { [weak self, weak shelf] v in
             guard let self, let shelf else { return }
             let direction = ImageMath.StitchDirection(rawValue: v["direction"]?.string ?? "vertical") ?? .vertical
             let spacing = Int(v["spacing"]?.double ?? 0)
@@ -371,9 +405,7 @@ public final class ActionRunner {
 
     func askPassword(_ items: [ShelfItem], on shelf: ShelfWindowController) {
         let urls = items.map(\.url)
-        let form = ActionForm(title: "Protect PDF", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Protect", fields: [
-            FormField("password", "Password", .text(placeholder: "Required", secure: true), initial: .text("")),
-        ]) { [weak self, weak shelf] v in
+        let form = ActionForm(title: "Protect PDF", subtitle: Shelf.defaultTitle(for: items), primaryTitle: "Protect", fields: Self.presetFields(for: .protectPDF)!) { [weak self, weak shelf] v in
             guard let self, let shelf else { return }
             let password = v["password"]?.string ?? ""
             guard !password.isEmpty else { shelf.model.flash("Enter a password"); return }
@@ -390,15 +422,7 @@ public final class ActionRunner {
                               replace: v["replace"]?.string ?? "",
                               caseChange: BatchRenameFormat.CaseChange(rawValue: v["case"]?.string ?? "none") ?? .none)
         }
-        let form = ActionForm(title: "Batch Rename", subtitle: "\(items.count) items", primaryTitle: "Rename", fields: [
-            FormField("format", "Format", .text(placeholder: "{name} {counter}", secure: false), initial: .text("{name} {counter}")),
-            FormField("start", "Counter starts at", .number(range: 0...100_000, step: 1, suffix: ""), initial: .number(1)),
-            FormField("padding", "Counter digits", .number(range: 0...8, step: 1, suffix: ""), initial: .number(0)),
-            FormField("find", "Find", .text(placeholder: "Optional", secure: false), initial: .text("")),
-            FormField("replace", "Replace with", .text(placeholder: "", secure: false), initial: .text("")),
-            FormField("case", "Case", .choice([("none", "Unchanged"), ("lowercase", "lowercase"), ("uppercase", "UPPERCASE"), ("capitalized", "Capitalized")]),
-                      initial: .choice("none")),
-        ], preview: { v in
+        let form = ActionForm(title: "Batch Rename", subtitle: "\(items.count) items", primaryTitle: "Rename", fields: Self.presetFields(for: .batchRename)!, preview: { v in
             zip(names, format(v).newNames(for: names)).prefix(20).map { "\($0) → \($1)" }.joined(separator: "\n")
         }) { [weak shelf] v in
             guard let shelf else { return }

@@ -22,7 +22,7 @@ extension AppController {
         case .openShelf(let id):
             if let entry = library.library.entries.first(where: { $0.id == id }) { reopen(entry.shelf) }
             else if let open = shelves.window(for: id) { shelves.focus(open) }
-        case .settings(let section): menuBar.openSettings?(); settingsSectionRequest?(section)
+        case .settings(let section): settingsSectionRequest?(section)
         }
     }
 }

@@ -39,8 +39,8 @@ let package = Package(
         ),
         // App extensions: real bundles are built by xcodebuild (project.yml); these targets let Linux
         // cross-builds type-check them (scripts/typecheck-extensions.sh).
-        .target(name: "StashShareExtension", path: "Extensions/ShareExtension"),
-        .target(name: "StashWidgetsExtension", path: "Extensions/Widgets"),
+        .target(name: "StashShareExtension", path: "Extensions/ShareExtension", exclude: ["Info.plist"]),
+        .target(name: "StashWidgetsExtension", path: "Extensions/Widgets", exclude: ["Info.plist"]),
         .testTarget(name: "StashCoreTests", dependencies: ["StashCore"], path: "\(root)/Tests/StashCoreTests"),
         .testTarget(name: "ActionsCoreTests", dependencies: ["ActionsCore"], path: "\(root)/Tests/ActionsCoreTests"),
         .testTarget(name: "CloudUploadTests", dependencies: ["CloudUpload"], path: "\(root)/Tests/CloudUploadTests"),

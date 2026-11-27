@@ -88,6 +88,8 @@ final class SelfTest {
             try await monitoringScenarios()
             shelves.closeAll()
             try await cloudScenarios()
+            shelves.closeAll()
+            try await settingsScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -670,6 +672,75 @@ final class SelfTest {
     }
 
     // MARK: Milestone 8: cloud sharing (mock network; bring-your-own storage)
+
+    // MARK: Milestone 9: Settings, onboarding, Intelligent Shelf Naming
+
+    private func settingsScenarios() async throws {
+        app.settingsStore.settings = StashSettings()
+
+        // stash://settings?section=… opens the window on that section (O, N4)
+        guard let url = URL(string: "stash://settings?section=cloud-sharing"), let command = StashURL(url) else {
+            check("settings URL parses", false); return
+        }
+        app.handle(command)
+        await pause(0.8)
+        check("settings window opens", app.settingsWindow.isVisible)
+        check("settings URL selects section", app.settingsWindow.model.section == .cloud, "\(app.settingsWindow.model.section)")
+        for section in SettingsSection.allCases {
+            app.settingsWindow.show(section: section)
+            await pause(0.4)
+            await capture("settings-\(section.rawValue)")
+        }
+        check("all sections render", app.settingsWindow.isVisible)
+
+        // Edits in the window write through to the store, and store changes flow back
+        app.settingsWindow.model.settings.shakeSensitivity = .highest
+        check("settings write through", app.settingsStore.settings.shakeSensitivity == .highest)
+        app.settingsStore.update { $0.snapIntoPlace = true }
+        await pause(0.2)
+        check("settings window follows store", app.settingsWindow.model.settings.snapIntoPlace)
+        check("settings section names", SettingsSection(urlName: "folder-monitoring") == .folders && SettingsSection(urlName: "general") == .general
+              && SettingsSection(urlName: "nope") == nil)
+        app.settingsWindow.close()
+
+        // Custom action presets come from the same fields the shelf forms use (G13)
+        let fields = ActionRunner.presetFields(for: .resizeImages)?.map(\.id) ?? []
+        check("preset fields for custom actions", fields.contains("mode") && fields.contains("percent"), "\(fields)")
+        check("no preset fields for plain actions", ActionRunner.presetFields(for: .quickLook) == nil)
+
+        // Onboarding / Quick Start (P1) and What's New
+        app.onboarding.show()
+        await pause(0.6)
+        check("quick start opens", app.onboarding.isVisible)
+        await capture("onboarding")
+        app.menuBar.openWhatsNew?()
+        await pause(0.4)
+        await capture("whats-new")
+        app.onboarding.closeAll()
+
+        // Intelligent Shelf Naming (M4) with a stand-in model
+        app.namer.generator = { prompt in prompt.contains("Atlas brief.txt") ? "\"Atlas Launch.\"" : nil }
+        defer { app.namer.generator = nil }
+        app.settingsStore.update { $0.intelligentNaming = true }
+        let dir = try workDir.appending(path: "naming").creatingDirectory()
+        let file = dir.appending(path: "Atlas brief.txt")
+        try Data("brief".utf8).write(to: file)
+        let shelf = app.newShelf()
+        shelf.add([DropReader.fileItem(for: file)], at: nil)
+        await pause(2.0)
+        check("intelligent naming names the shelf", shelf.model.shelf.title == "Atlas Launch", shelf.model.shelf.title)
+        await capture("named-shelf")
+        shelf.setName("My Name")
+        shelf.setGeneratedName("Other")
+        check("user name wins over generated", shelf.model.shelf.title == "My Name")
+        shelf.setName(nil)
+        app.settingsStore.update { $0.intelligentNaming = false }
+        let unnamed = app.newShelf()
+        unnamed.add([DropReader.fileItem(for: file)], at: nil)
+        await pause(1.6)
+        check("naming off keeps default title", unnamed.model.shelf.title == "1 File", unnamed.model.shelf.title)
+        print("SELFTEST INFO on-device model available: \(IntelligentNamer.isSupported)")
+    }
 
     private func cloudScenarios() async throws {
         let mock = SelfTestTransport()
