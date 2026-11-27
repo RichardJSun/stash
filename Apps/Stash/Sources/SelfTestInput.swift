@@ -287,10 +287,8 @@ extension SelfTest {
         await pause(0.8)
         // Keep the expanded shelf clear of the Finder window it drops into.
         let detailFrame = shelf.panel.frame
-        let clear = finder.minX - detailFrame.width - 20 > visible.minX
-            ? NSPoint(x: finder.minX - detailFrame.width - 20, y: detailFrame.minY)
-            : NSPoint(x: visible.maxX - detailFrame.width - 10, y: detailFrame.minY)
-        shelf.move(to: NSRect(origin: clear, size: detailFrame.size))
+        shelf.move(to: NSRect(origin: NSPoint(x: visible.minX + 10, y: detailFrame.minY), size: detailFrame.size))
+        let farSide = NSRect(x: max(finder.maxX - 180, shelf.panel.frame.maxX + 40), y: finder.minY, width: 140, height: finder.height)
         await pause(0.4)
         if let collection = shelf.detailCollection.collectionView,
            let a = collection.item(at: IndexPath(item: 0, section: 0))?.view, let c = collection.item(at: IndexPath(item: 2, section: 0))?.view,
@@ -299,7 +297,7 @@ extension SelfTest {
             let pa = center(a), pc = center(c)
             await drive("select", ["click \(Int(pa.x)) \(Int(pa.y))", "flags command", "click \(Int(pc.x)) \(Int(pc.y))", "flags none", "sleep 200"])
             check("⌘-click selects several items", shelf.model.selection.count == 2, "\(shelf.model.selection.count)")
-            await dragOut(shelf, to: finder, flags: "option", "selection-out", from: pa)
+            await dragOut(shelf, to: farSide, flags: "option", "selection-out", from: pa)
             let copied = ["Sel A.txt", "Sel C.txt"].filter { fm.fileExists(atPath: sameVolume.appending(path: $0).path) }
             check("dragging a selection drags only those items", copied.count == 2 && !fm.fileExists(atPath: sameVolume.appending(path: "Sel B.txt").path),
                   copied.joined(separator: ","))

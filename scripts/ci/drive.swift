@@ -57,9 +57,16 @@ func setFlags(_ list: String) {
         default: break
         }
     }
+    // Press and release the real modifier keys, so the system's modifier state changes as it does
+    // for a person (apps that poll NSEvent.modifierFlags see it).
+    let keys: [(CGEventFlags, CGKeyCode)] = [(.maskShift, 56), (.maskAlternate, 58), (.maskCommand, 55), (.maskControl, 59)]
+    for (mask, code) in keys where flags.contains(mask) != f.contains(mask) {
+        let down = f.contains(mask)
+        flags = down ? flags.union(mask) : flags.subtracting(mask)
+        CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)?.then { $0.flags = flags; $0.post(tap: .cghidEventTap) }
+        usleep(30_000)
+    }
     flags = f
-    // Tell the system about the modifier change, as a real key press would.
-    CGEvent(source: source)?.then { $0.type = .flagsChanged; $0.flags = f; $0.post(tap: .cghidEventTap) }
 }
 
 extension CGEvent { func then(_ body: (CGEvent) -> Void) { body(self) } }
