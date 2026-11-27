@@ -12,6 +12,7 @@
 //   key CODE            key down + up (e.g. 53 = Esc)
 //   sleep MS
 //   rclick X Y          right click
+//   type TEXT           types TEXT (e.g. to pick an item in an open menu)
 //   axframe NAME LABEL FILE  frame (x y w h, top-left origin) of the first element titled LABEL in apps matching NAME
 //   axdumpname NAME FILE  like axdump, for every running process whose name contains NAME
 //   axdump PID FILE     write PID's accessibility tree (window, role, label, help per line), as VoiceOver reads it
@@ -165,6 +166,17 @@ for line in script.split(whereSeparator: \.isNewline) {
             if let focused { search(focused as! AXUIElement, depth: 0) }
         }
         try? (found ?? "").write(toFile: parts[parts.count - 1], atomically: true, encoding: .utf8)
+    case "type" where parts.count > 1:
+        for ch in parts.dropFirst().joined(separator: " ") {
+            let units = Array(String(ch).utf16)
+            for down in [true, false] {
+                CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)?.then {
+                    $0.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                    $0.post(tap: .cghidEventTap)
+                }
+                usleep(25_000)
+            }
+        }
     case "rclick" where n.count == 2:
         post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)
         for type in [CGEventType.rightMouseDown, .rightMouseUp] {

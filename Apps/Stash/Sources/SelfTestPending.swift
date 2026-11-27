@@ -218,10 +218,13 @@ extension SelfTest {
 
         // Q4: in-shelf forms are keyboard navigable (Tab moves focus between fields)
         let formShelf = shelves.showShelf(near: point)
+        // Batch Rename needs two or more items; its form has several text fields.
         let image = try writeTestImage(dir.appending(path: "form.png"))
-        formShelf.add([DropReader.fileItem(for: image)], at: nil)
+        let second = try writeTestImage(dir.appending(path: "form-2.png"))
+        formShelf.add([image, second].map(DropReader.fileItem(for:)), at: nil)
         app.actions.run(.batchRename, on: formShelf, items: formShelf.model.shelf.items)
         await pause(0.6)
+        check("batch rename form shown", formShelf.model.activeForm != nil)
         formShelf.panel.makeKey()
         await pause(0.2)
         var responders: [ObjectIdentifier] = []

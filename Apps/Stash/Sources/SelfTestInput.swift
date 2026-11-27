@@ -185,12 +185,8 @@ extension SelfTest {
         await drive("desktop-menu", ["flags command,option", "key 13", "flags none", "sleep 800",
                                      "rclick \(Int(spot.x)) \(Int(spot.y))", "sleep 800"])
         await capture("72-desktop-menu")
-        guard let item = await axCenter(of: "Edit Widgets*", in: "any") else {
-            print("SELFTEST INFO no Edit Widgets item")
-            await drive("desktop-menu-close", ["key 53"])
-            return
-        }
-        await drive("edit-widgets", ["click \(Int(item.x)) \(Int(item.y))", "sleep 2500"])
+        // Open menus select by typing: pick "Edit Widgets…" and confirm.
+        await drive("edit-widgets", ["type Edit Widgets", "sleep 300", "key 36", "sleep 2500"])
         await capture("73-widget-gallery")
         for name in ["notificationcenter", "WidgetKit", "chrono", "Widget"] {
             await drive("gallery-ax-\(name)", ["axdumpname \(name) \(dir.appending(path: "gallery-ax-\(name)").path)"])
