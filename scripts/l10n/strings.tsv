@@ -1,0 +1,299 @@
+en	de	nl	zh-Hans	it	es
+Settings	Einstellungen	Instellingen	设置	Impostazioni	Ajustes
+Settings…	Einstellungen …	Instellingen…	设置…	Impostazioni…	Ajustes…
+Shelf Activation	Ablage öffnen	Plank activeren	打开搁板	Attivazione ripiano	Activación de la bandeja
+Shelf Interaction	Umgang mit Ablagen	Werken met planken	搁板交互	Interazione con i ripiani	Interacción con bandejas
+General	Allgemein	Algemeen	通用	Generali	General
+Cloud Sharing	Cloud-Freigabe	Delen via cloud	云共享	Condivisione cloud	Compartir en la nube
+Screenshots	Bildschirmfotos	Schermafbeeldingen	截屏	Istantanee schermo	Capturas de pantalla
+Custom Actions	Eigene Aktionen	Aangepaste acties	自定义操作	Azioni personalizzate	Acciones personalizadas
+Instant Actions	Sofortaktionen	Directe acties	即时操作	Azioni istantanee	Acciones instantáneas
+Folder Monitoring	Ordnerüberwachung	Mappen bewaken	文件夹监视	Monitoraggio cartelle	Supervisión de carpetas
+About Stash	Über Stash	Over Stash	关于 Stash	Informazioni su Stash	Acerca de Stash
+Choose how to open shelves: shake while dragging, a modifier key, the notch, or keyboard shortcuts.	Lege fest, wie Ablagen geöffnet werden: Schütteln beim Ziehen, eine Sondertaste, die Notch oder Tastenkürzel.	Kies hoe planken openen: schudden tijdens het slepen, een speciale toets, de notch of toetscombinaties.	选择打开搁板的方式：拖移时摇动、修饰键、刘海或键盘快捷键。	Scegli come aprire i ripiani: scuotendo durante il trascinamento, con un tasto modificatore, con il notch o con le abbreviazioni da tastiera.	Elige cómo abrir bandejas: agitando al arrastrar, con una tecla modificadora, con la muesca o con atajos de teclado.
+Activate with shake gesture	Durch Schütteln öffnen	Activeren door te schudden	通过摇动激活	Attiva scuotendo	Activar al agitar
+Sensitivity	Empfindlichkeit	Gevoeligheid	灵敏度	Sensibilità	Sensibilidad
+Default Sensitivity	Normale Empfindlichkeit	Standaardgevoeligheid	默认灵敏度	Sensibilità standard	Sensibilidad predeterminada
+High Sensitivity	Hohe Empfindlichkeit	Hoge gevoeligheid	高灵敏度	Sensibilità alta	Sensibilidad alta
+Highest Sensitivity	Höchste Empfindlichkeit	Hoogste gevoeligheid	最高灵敏度	Sensibilità massima	Sensibilidad máxima
+Shake the pointer while dragging files to open a shelf.	Schüttle den Zeiger beim Ziehen von Dateien, um eine Ablage zu öffnen.	Schud de aanwijzer tijdens het slepen van bestanden om een plank te openen.	拖移文件时摇动指针即可打开搁板。	Scuoti il puntatore mentre trascini i file per aprire un ripiano.	Agita el puntero mientras arrastras archivos para abrir una bandeja.
+Activate with modifier key	Mit Sondertaste öffnen	Activeren met speciale toets	通过修饰键激活	Attiva con tasto modificatore	Activar con tecla modificadora
+Modifier	Sondertaste	Speciale toets	修饰键	Tasto modificatore	Tecla modificadora
+Using %@	Mit %@	Met %@	使用 %@	Con %@	Con %@
+Hold a modifier key while dragging.	Halte beim Ziehen eine Sondertaste gedrückt.	Houd tijdens het slepen een speciale toets ingedrukt.	拖移时按住修饰键。	Tieni premuto un tasto modificatore durante il trascinamento.	Mantén pulsada una tecla modificadora mientras arrastras.
+Drop to notch	Auf der Notch ablegen	Neerzetten op de notch	拖放到刘海	Rilascia sul notch	Soltar en la muesca
+Highlight	Hervorhebung	Markering	高亮	Evidenziazione	Resaltado
+Always Highlight While Dragging	Beim Ziehen immer hervorheben	Altijd markeren tijdens slepen	拖移时始终高亮	Evidenzia sempre durante il trascinamento	Resaltar siempre al arrastrar
+Highlight When Hovering	Beim Darüberbewegen hervorheben	Markeren bij aanwijzen	悬停时高亮	Evidenzia al passaggio	Resaltar al pasar por encima
+Never Highlight	Nie hervorheben	Nooit markeren	从不高亮	Non evidenziare mai	No resaltar nunca
+Default shelf location	Standardposition für Ablagen	Standaardlocatie voor planken	默认搁板位置	Posizione predefinita dei ripiani	Ubicación predeterminada de la bandeja
+Nearby Cursor	Neben dem Zeiger	Bij de aanwijzer	指针附近	Vicino al puntatore	Junto al puntero
+Top Left Corner	Ecke oben links	Linkerbovenhoek	左上角	Angolo in alto a sinistra	Esquina superior izquierda
+Top Right Corner	Ecke oben rechts	Rechterbovenhoek	右上角	Angolo in alto a destra	Esquina superior derecha
+Bottom Left Corner	Ecke unten links	Linkeronderhoek	左下角	Angolo in basso a sinistra	Esquina inferior izquierda
+Bottom Right Corner	Ecke unten rechts	Rechteronderhoek	右下角	Angolo in basso a destra	Esquina inferior derecha
+Keyboard shortcuts	Tastenkürzel	Toetscombinaties	键盘快捷键	Abbreviazioni da tastiera	Atajos de teclado
+Ignored applications	Ignorierte Apps	Genegeerde apps	忽略的应用	App ignorate	Apps ignoradas
+Edit…	Bearbeiten …	Wijzig…	编辑…	Modifica…	Editar…
+Edit	Bearbeiten	Wijzig	编辑	Modifica	Editar
+The default location is used for shelves not created by shaking the pointer.	Die Standardposition gilt für Ablagen, die nicht durch Schütteln geöffnet werden.	De standaardlocatie wordt gebruikt voor planken die niet door schudden zijn geopend.	默认位置用于不是通过摇动指针创建的搁板。	La posizione predefinita vale per i ripiani non creati scuotendo il puntatore.	La ubicación predeterminada se usa para las bandejas que no se crean agitando el puntero.
+Click a shortcut and press a new combination (Esc to cancel). Uncheck to disable.	Klicke auf ein Kürzel und drücke eine neue Kombination (Esc zum Abbrechen). Deaktiviere es, um es auszuschalten.	Klik op een combinatie en druk op een nieuwe (Esc om te annuleren). Schakel uit om uit te zetten.	点按快捷键并按下新的组合键（按 Esc 取消）。取消勾选以停用。	Fai clic su un'abbreviazione e premi una nuova combinazione (Esc per annullare). Deseleziona per disattivarla.	Haz clic en un atajo y pulsa una combinación nueva (Esc para cancelar). Desmárcalo para desactivarlo.
+Global Shortcuts	Globale Kürzel	Algemene toetscombinaties	全局快捷键	Abbreviazioni globali	Atajos globales
+Shelf Shortcuts (when a shelf is active)	Ablagekürzel (bei aktiver Ablage)	Plankcombinaties (als een plank actief is)	搁板快捷键（搁板处于活跃状态时）	Abbreviazioni del ripiano (con un ripiano attivo)	Atajos de bandeja (con una bandeja activa)
+Restore Defaults	Standard wiederherstellen	Herstel standaardwaarden	恢复默认设置	Ripristina predefiniti	Restaurar valores por omisión
+Done	Fertig	Gereed	完成	Fine	OK
+Type shortcut…	Kürzel eingeben …	Typ combinatie…	输入快捷键…	Digita abbreviazione…	Escribe el atajo…
+Shortcut %@	Kürzel %@	Combinatie %@	快捷键 %@	Abbreviazione %@	Atajo %@
+Shake and modifier-key activation are turned off while dragging from these apps.	Schütteln und Sondertaste sind beim Ziehen aus diesen Apps deaktiviert.	Schudden en de speciale toets zijn uitgeschakeld tijdens slepen vanuit deze apps.	从这些应用拖移时，摇动和修饰键激活将被关闭。	Lo scuotimento e il tasto modificatore sono disattivati durante il trascinamento da queste app.	Agitar y la tecla modificadora se desactivan al arrastrar desde estas apps.
+Add Running App	Laufende App hinzufügen	Voeg actieve app toe	添加正在运行的应用	Aggiungi app in esecuzione	Añadir app abierta
+Add Other…	Andere hinzufügen …	Voeg andere toe…	添加其他…	Aggiungi altro…	Añadir otra…
+How shelves look and behave while you work with them.	Wie Ablagen aussehen und sich verhalten, während du mit ihnen arbeitest.	Hoe planken eruitzien en werken terwijl je ze gebruikt.	搁板在使用时的外观与行为。	L'aspetto e il comportamento dei ripiani mentre li usi.	Cómo se ven y se comportan las bandejas mientras trabajas con ellas.
+Customize Action Menu	Aktionsmenü anpassen	Pas actiemenu aan	自定义操作菜单	Personalizza menu azioni	Personalizar menú de acciones
+Custom scripts	Eigene Skripte	Aangepaste scripts	自定义脚本	Script personalizzati	Scripts personalizados
+Custom Scripts	Eigene Skripte	Aangepaste scripts	自定义脚本	Script personalizzati	Scripts personalizados
+Show output of actions in	Ergebnisse von Aktionen anzeigen	Toon uitvoer van acties in	操作输出显示位置	Mostra il risultato delle azioni in	Mostrar el resultado de las acciones en
+Reveal in Finder	Im Finder zeigen	Toon in Finder	在访达中显示	Mostra nel Finder	Mostrar en el Finder
+Show in Current Shelf	In aktueller Ablage zeigen	Toon in huidige plank	在当前搁板中显示	Mostra nel ripiano attuale	Mostrar en la bandeja actual
+Show in New Shelf	In neuer Ablage zeigen	Toon in nieuwe plank	在新搁板中显示	Mostra in un nuovo ripiano	Mostrar en una bandeja nueva
+Add to Previous Shelf	Zur letzten Ablage hinzufügen	Voeg toe aan vorige plank	添加到上一个搁板	Aggiungi al ripiano precedente	Añadir a la bandeja anterior
+Default sort order	Standardsortierung	Standaardsortering	默认排序方式	Ordinamento predefinito	Orden predeterminado
+Date Added	Hinzugefügt am	Datum toegevoegd	添加日期	Data aggiunta	Fecha de adición
+Name	Name	Naam	名称	Nome	Nombre
+Kind	Art	Soort	种类	Tipo	Tipo
+Size	Größe	Grootte	大小	Dimensione	Tamaño
+Adding files behavior	Verhalten beim Hinzufügen	Gedrag bij toevoegen	添加文件的行为	Comportamento all'aggiunta di file	Comportamiento al añadir archivos
+Dragging Out	Herausziehen	Naar buiten slepen	拖出	Trascinamento all'esterno	Arrastrar hacia fuera
+Always copy items when dragging out	Objekte beim Herausziehen immer kopieren	Kopieer onderdelen altijd bij naar buiten slepen	拖出时始终拷贝项目	Copia sempre gli elementi quando li trascini fuori	Copiar siempre los ítems al arrastrarlos fuera
+Keep shelves open after dragging items out	Ablagen nach dem Herausziehen geöffnet lassen	Houd planken open na naar buiten slepen	拖出项目后保持搁板打开	Lascia aperti i ripiani dopo aver trascinato fuori gli elementi	Mantener las bandejas abiertas tras arrastrar ítems fuera
+Shelves	Ablagen	Planken	搁板	Ripiani	Bandejas
+Automatically close detail view	Detailansicht automatisch schließen	Sluit detailweergave automatisch	自动关闭详细视图	Chiudi automaticamente la vista dettagliata	Cerrar automáticamente la vista detallada
+Make new shelves active (take focus)	Neue Ablagen aktivieren (Fokus übernehmen)	Maak nieuwe planken actief (focus)	使新搁板成为活跃状态（获取焦点）	Rendi attivi i nuovi ripiani (prendono il focus)	Activar las bandejas nuevas (tomar el foco)
+Snap shelves into place after moving (hold ⌘ to skip)	Ablagen nach dem Bewegen einrasten (⌘ zum Überspringen)	Lijn planken uit na verplaatsen (houd ⌘ ingedrukt om over te slaan)	移动后将搁板吸附到位（按住 ⌘ 跳过）	Allinea i ripiani dopo lo spostamento (tieni premuto ⌘ per saltare)	Ajustar las bandejas tras moverlas (mantén ⌘ para omitirlo)
+Retract shelf to the nearest corner after the first drop	Ablage nach dem ersten Ablegen in die nächste Ecke schieben	Schuif plank na de eerste drop naar de dichtstbijzijnde hoek	首次拖放后将搁板收至最近的角落	Sposta il ripiano nell'angolo più vicino dopo il primo rilascio	Retirar la bandeja a la esquina más cercana tras soltar por primera vez
+Keep shelves in their own Space	Ablagen in ihrem eigenen Space lassen	Houd planken in hun eigen Space	将搁板保留在各自的空间中	Mantieni i ripiani nella loro Scrivania	Mantener las bandejas en su propio espacio
+Distinguish shelves by color	Ablagen farblich unterscheiden	Onderscheid planken met kleur	用颜色区分搁板	Distingui i ripiani per colore	Distinguir bandejas por color
+Double-click to Quick Look	Doppelklick für Übersicht	Dubbelklik voor Snelle weergave	连按以快速查看	Doppio clic per Quick Look	Doble clic para Vista rápida
+Intelligent Shelf Naming	Intelligente Ablagenamen	Slimme plaknamen	智能搁板命名	Nomi intelligenti dei ripiani	Nombres inteligentes de bandejas
+On supported Macs, an on-device model names shelves from file names, types and locations. File contents are never read, and names you set are never replaced.	Auf unterstützten Macs benennt ein Modell auf dem Gerät Ablagen anhand von Dateinamen, -arten und Orten. Dateiinhalte werden nie gelesen und von dir vergebene Namen nie ersetzt.	Op ondersteunde Macs geeft een model op het apparaat planken een naam op basis van bestandsnamen, soorten en locaties. De inhoud wordt nooit gelezen en namen die je zelf kiest worden nooit vervangen.	在支持的 Mac 上，设备端模型会根据文件名、类型和位置为搁板命名。绝不会读取文件内容，也绝不会替换你设定的名称。	Sui Mac supportati, un modello sul dispositivo assegna un nome ai ripiani in base a nomi, tipi e posizioni dei file. Il contenuto dei file non viene mai letto e i nomi che imposti non vengono mai sostituiti.	En los Mac compatibles, un modelo en el dispositivo nombra las bandejas según los nombres, tipos y ubicaciones de los archivos. Nunca se lee su contenido ni se sustituyen los nombres que pongas.
+Choose which actions appear directly in the shelf menu; the rest are under All Actions.	Lege fest, welche Aktionen direkt im Ablagemenü erscheinen; alle anderen stehen unter „Alle Aktionen“.	Kies welke acties direct in het plankmenu staan; de rest staat onder Alle acties.	选择直接显示在搁板菜单中的操作；其余操作位于“所有操作”中。	Scegli quali azioni appaiono direttamente nel menu del ripiano; le altre sono in Tutte le azioni.	Elige qué acciones aparecen directamente en el menú de la bandeja; el resto está en Todas las acciones.
+Show in Main Menu	Im Hauptmenü zeigen	Toon in hoofdmenu	在主菜单中显示	Mostra nel menu principale	Mostrar en el menú principal
+Show in All Actions	Unter „Alle Aktionen“ zeigen	Toon bij Alle acties	在“所有操作”中显示	Mostra in Tutte le azioni	Mostrar en Todas las acciones
+Show in main menu	Im Hauptmenü zeigen	Toon in hoofdmenu	在主菜单中显示	Mostra nel menu principale	Mostrar en el menú principal
+Startup, menu bar and network.	Start, Menüleiste und Netzwerk.	Opstarten, menubalk en netwerk.	启动、菜单栏和网络。	Avvio, barra dei menu e rete.	Arranque, barra de menús y red.
+Launch at login	Beim Anmelden starten	Open bij inloggen	登录时启动	Apri al login	Abrir al iniciar sesión
+Approve Stash in System Settings → General → Login Items.	Erlaube Stash unter „Systemeinstellungen“ → „Allgemein“ → „Anmeldeobjekte“.	Sta Stash toe in Systeeminstellingen > Algemeen > Inloggen.	在“系统设置”→“通用”→“登录项”中允许 Stash。	Autorizza Stash in Impostazioni di Sistema → Generali → Elementi login.	Autoriza Stash en Ajustes del Sistema → General → Ítems de inicio.
+Open System Settings	Systemeinstellungen öffnen	Open Systeeminstellingen	打开系统设置	Apri Impostazioni di Sistema	Abrir Ajustes del Sistema
+Menu Bar	Menüleiste	Menubalk	菜单栏	Barra dei menu	Barra de menús
+Show menu bar icon	Symbol in der Menüleiste zeigen	Toon symbool in menubalk	显示菜单栏图标	Mostra icona nella barra dei menu	Mostrar icono en la barra de menús
+Icon	Symbol	Symbool	图标	Icona	Icono
+Allow network features (cloud uploads)	Netzwerkfunktionen erlauben (Cloud-Uploads)	Sta netwerkfuncties toe (cloud-uploads)	允许网络功能（云上传）	Consenti funzioni di rete (caricamenti cloud)	Permitir funciones de red (subidas a la nube)
+Stash has no analytics or crash reporting. Turning this off disables every cloud upload.	Stash erfasst keine Analysedaten und sendet keine Absturzberichte. Ist dies aus, sind alle Cloud-Uploads deaktiviert.	Stash verzamelt geen analyses of crashrapporten. Als dit uit staat, zijn alle cloud-uploads uitgeschakeld.	Stash 不收集分析数据，也不发送崩溃报告。关闭此项将停用所有云上传。	Stash non raccoglie statistiche né rapporti di arresto anomalo. Disattivando questa opzione si disattivano tutti i caricamenti cloud.	Stash no recopia análisis ni informes de fallos. Al desactivarlo se desactivan todas las subidas a la nube.
+Hide the menu bar icon?	Symbol in der Menüleiste ausblenden?	Symbool in menubalk verbergen?	要隐藏菜单栏图标吗？	Nascondere l'icona della barra dei menu?	¿Ocultar el icono de la barra de menús?
+Hide Icon	Symbol ausblenden	Verberg symbool	隐藏图标	Nascondi icona	Ocultar icono
+Cancel	Abbrechen	Annuleer	取消	Annulla	Cancelar
+Without it you can't drop onto the menu bar, and shelves are harder to reach in full-screen apps. Open Stash again from Finder to show Settings.	Ohne das Symbol kannst du nichts auf der Menüleiste ablegen und Ablagen sind in Vollbild-Apps schwerer erreichbar. Öffne Stash erneut im Finder, um die Einstellungen anzuzeigen.	Zonder symbool kun je niets op de menubalk neerzetten en zijn planken in apps op schermvullende grootte lastiger bereikbaar. Open Stash opnieuw vanuit de Finder om Instellingen te tonen.	没有图标就无法拖放到菜单栏，在全屏应用中也更难访问搁板。从访达再次打开 Stash 即可显示设置。	Senza l'icona non puoi rilasciare elementi sulla barra dei menu e i ripiani sono più difficili da raggiungere nelle app a tutto schermo. Riapri Stash dal Finder per mostrare le impostazioni.	Sin el icono no podrás soltar en la barra de menús y las bandejas serán más difíciles de alcanzar en apps a pantalla completa. Vuelve a abrir Stash desde el Finder para ver los ajustes.
+A free, source-available drag-and-drop shelf for macOS.	Eine kostenlose Ablage für Drag & Drop auf dem Mac mit offenem Quellcode.	Een gratis plank voor slepen en neerzetten op de Mac, met beschikbare broncode.	一款免费、源代码公开的 macOS 拖放搁板。	Un ripiano gratuito per il trascinamento su macOS, con codice sorgente disponibile.	Una bandeja gratuita para arrastrar y soltar en macOS, con código fuente disponible.
+Source code on GitHub	Quellcode auf GitHub	Broncode op GitHub	GitHub 上的源代码	Codice sorgente su GitHub	Código fuente en GitHub
+Version %@	Version %@	Versie %@	版本 %@	Versione %@	Versión %@
+Upload to your own storage and copy a link. Stash runs no servers; keys stay in your Keychain.	Lade in deinen eigenen Speicher hoch und kopiere einen Link. Stash betreibt keine Server; Schlüssel bleiben in deinem Schlüsselbund.	Upload naar je eigen opslag en kopieer een link. Stash heeft geen servers; sleutels blijven in je sleutelhanger.	上传到你自己的存储空间并拷贝链接。Stash 不运行任何服务器，密钥保存在你的钥匙串中。	Carica nel tuo spazio di archiviazione e copia un link. Stash non usa server; le chiavi restano nel tuo portachiavi.	Sube a tu propio almacenamiento y copia un enlace. Stash no tiene servidores; las claves se quedan en tu llavero.
+Network features are turned off in General.	Netzwerkfunktionen sind unter „Allgemein“ deaktiviert.	Netwerkfuncties staan uit bij Algemeen.	网络功能已在“通用”中关闭。	Le funzioni di rete sono disattivate in Generali.	Las funciones de red están desactivadas en General.
+S3 / S3-Compatible (Amazon S3, Cloudflare R2, Backblaze B2, MinIO…)	S3 / S3-kompatibel (Amazon S3, Cloudflare R2, Backblaze B2, MinIO …)	S3 / S3-compatibel (Amazon S3, Cloudflare R2, Backblaze B2, MinIO…)	S3 / S3 兼容（Amazon S3、Cloudflare R2、Backblaze B2、MinIO…）	S3 / compatibile S3 (Amazon S3, Cloudflare R2, Backblaze B2, MinIO…)	S3 / compatible con S3 (Amazon S3, Cloudflare R2, Backblaze B2, MinIO…)
+Enable	Aktivieren	Schakel in	启用	Attiva	Activar
+Provider	Anbieter	Aanbieder	提供商	Fornitore	Proveedor
+Amazon S3	Amazon S3	Amazon S3	Amazon S3	Amazon S3	Amazon S3
+S3-Compatible Provider	S3-kompatibler Anbieter	S3-compatibele aanbieder	S3 兼容提供商	Fornitore compatibile S3	Proveedor compatible con S3
+Bucket	Bucket	Bucket	存储桶	Bucket	Bucket
+Region	Region	Regio	区域	Regione	Región
+Endpoint	Endpunkt	Eindpunt	端点	Endpoint	Endpoint
+Public URL (optional)	Öffentliche URL (optional)	Openbare URL (optioneel)	公开 URL（可选）	URL pubblico (facoltativo)	URL pública (opcional)
+Path	Pfad	Pad	路径	Percorso	Ruta
+Tokens: {UUID}, {Filename}, {Date}	Platzhalter: {UUID}, {Filename}, {Date}	Tokens: {UUID}, {Filename}, {Date}	占位符：{UUID}、{Filename}、{Date}	Segnaposto: {UUID}, {Filename}, {Date}	Marcadores: {UUID}, {Filename}, {Date}
+Access key ID	Zugriffsschlüssel-ID	Toegangssleutel-ID	访问密钥 ID	ID chiave di accesso	ID de clave de acceso
+Secret access key	Geheimer Zugriffsschlüssel	Geheime toegangssleutel	秘密访问密钥	Chiave di accesso segreta	Clave de acceso secreta
+Required	Erforderlich	Vereist	必填	Obbligatorio	Obligatorio
+Saved in Keychain	Im Schlüsselbund gesichert	Bewaard in sleutelhanger	已存储在钥匙串中	Salvata nel portachiavi	Guardada en el llavero
+Access	Zugriff	Toegang	访问权限	Accesso	Acceso
+Private	Privat	Privé	私有	Privato	Privado
+Public Read	Öffentlich lesbar	Openbaar leesbaar	公开读取	Lettura pubblica	Lectura pública
+Bucket Default	Bucket-Standard	Standaard van bucket	存储桶默认	Predefinito del bucket	Valor del bucket
+Presigned links	Vorsignierte Links	Vooraf ondertekende links	预签名链接	Link prefirmati	Enlaces prefirmados
+Links expire after %lld days	Links laufen nach %lld Tagen ab	Links verlopen na %lld dagen	链接将在 %lld 天后过期	I link scadono dopo %lld giorni	Los enlaces caducan tras %lld días
+Upload without showing options	Ohne Optionen hochladen	Upload zonder opties te tonen	上传时不显示选项	Carica senza mostrare le opzioni	Subir sin mostrar opciones
+Test Credentials	Zugangsdaten testen	Test inloggegevens	测试凭证	Verifica credenziali	Probar credenciales
+Remove Keys	Schlüssel entfernen	Verwijder sleutels	移除密钥	Rimuovi chiavi	Eliminar claves
+iCloud Drive	iCloud Drive	iCloud Drive	iCloud 云盘	iCloud Drive	iCloud Drive
+Needs a build signed with your Apple ID team and iCloud Drive turned on.	Erfordert einen mit deinem Apple-Account-Team signierten Build und aktiviertes iCloud Drive.	Vereist een build die is ondertekend met je Apple Account-team en ingeschakelde iCloud Drive.	需要使用你的 Apple 账户团队签名的版本，并开启 iCloud 云盘。	Richiede una build firmata con il team del tuo Apple Account e iCloud Drive attivo.	Requiere una compilación firmada con el equipo de tu cuenta de Apple e iCloud Drive activado.
+OAuth client ID	OAuth-Client-ID	OAuth-client-ID	OAuth 客户端 ID	ID client OAuth	ID de cliente OAuth
+Create a free app in the provider's developer console with redirect URI http://127.0.0.1 (any port).	Erstelle in der Entwicklerkonsole des Anbieters eine kostenlose App mit der Weiterleitungs-URI http://127.0.0.1 (beliebiger Port).	Maak een gratis app in de ontwikkelaarsconsole van de aanbieder met omleidings-URI http://127.0.0.1 (elke poort).	在提供商的开发者控制台中创建一个免费应用，重定向 URI 设为 http://127.0.0.1（任意端口）。	Crea un'app gratuita nella console sviluppatori del fornitore con URI di reindirizzamento http://127.0.0.1 (qualsiasi porta).	Crea una app gratuita en la consola de desarrollador del proveedor con la URI de redirección http://127.0.0.1 (cualquier puerto).
+Connected	Verbunden	Verbonden	已连接	Connesso	Conectado
+Disconnect	Trennen	Verbreek verbinding	断开连接	Disconnetti	Desconectar
+Connect…	Verbinden …	Maak verbinding…	连接…	Connetti…	Conectar…
+Client ID	Client-ID	Client-ID	客户端 ID	ID client	ID de cliente
+Recent Uploads	Letzte Uploads	Recente uploads	最近上传	Caricamenti recenti	Subidas recientes
+Search	Suchen	Zoek	搜索	Cerca	Buscar
+No uploads yet	Noch keine Uploads	Nog geen uploads	尚无上传	Nessun caricamento	Aún no hay subidas
+Open Link	Link öffnen	Open link	打开链接	Apri link	Abrir enlace
+Copy Link	Link kopieren	Kopieer link	拷贝链接	Copia link	Copiar enlace
+Delete & Revoke Link	Löschen und Link widerrufen	Verwijder en trek link in	删除并撤销链接	Elimina e revoca link	Eliminar y revocar enlace
+Clear History	Verlauf löschen	Wis geschiedenis	清除历史记录	Cancella cronologia	Borrar historial
+Capture screenshots straight into a shelf with Stash's own shortcuts or from the menu bar.	Nimm Bildschirmfotos mit den Kürzeln von Stash oder über die Menüleiste direkt in eine Ablage auf.	Maak schermafbeeldingen direct in een plank met de toetscombinaties van Stash of via de menubalk.	使用 Stash 的快捷键或菜单栏直接将截屏放入搁板。	Cattura istantanee direttamente in un ripiano con le abbreviazioni di Stash o dalla barra dei menu.	Haz capturas directamente en una bandeja con los atajos de Stash o desde la barra de menús.
+Enable built-in screenshots	Integrierte Bildschirmfotos aktivieren	Schakel ingebouwde schermafbeeldingen in	启用内建截屏	Attiva istantanee integrate	Activar capturas integradas
+Save to	Sichern in	Bewaar in	存储到	Salva in	Guardar en
+Temporary folder	Temporärer Ordner	Tijdelijke map	临时文件夹	Cartella temporanea	Carpeta temporal
+Choose…	Auswählen …	Kies…	选取…	Scegli…	Elegir…
+Reset	Zurücksetzen	Herstel	重置	Ripristina	Restablecer
+Show in	Zeigen in	Toon in	显示位置	Mostra in	Mostrar en
+New Shelf	Neue Ablage	Nieuwe plank	新建搁板	Nuovo ripiano	Nueva bandeja
+Existing Shelf	Vorhandene Ablage	Bestaande plank	现有搁板	Ripiano esistente	Bandeja existente
+Format	Format	Formaat	格式	Formato	Formato
+Exclude window shadow	Fensterschatten ausschließen	Sluit vensterschaduw uit	排除窗口阴影	Escludi ombra della finestra	Excluir la sombra de la ventana
+Copy to clipboard	In die Zwischenablage kopieren	Kopieer naar klembord	拷贝到剪贴板	Copia negli appunti	Copiar al portapapeles
+Shortcuts	Kurzbefehle	Opdrachten	快捷指令	Comandi rapidi	Atajos
+Capture Entire Screen	Gesamten Bildschirm aufnehmen	Neem volledig scherm op	截取整个屏幕	Cattura tutto lo schermo	Capturar toda la pantalla
+Capture Window	Fenster aufnehmen	Neem venster op	截取窗口	Cattura finestra	Capturar ventana
+Capture Selected Area	Ausgewählten Bereich aufnehmen	Neem geselecteerd gebied op	截取所选区域	Cattura area selezionata	Capturar área seleccionada
+Capturing needs Screen Recording permission (System Settings → Privacy & Security). To pick up screenshots taken with ⌘⇧3/4/5 instead, add a Screenshots folder in Folder Monitoring.	Für Aufnahmen ist die Berechtigung „Bildschirmaufnahme“ erforderlich („Systemeinstellungen“ → „Datenschutz & Sicherheit“). Um stattdessen mit ⌘⇧3/4/5 erstellte Bildschirmfotos zu übernehmen, füge unter „Ordnerüberwachung“ einen Bildschirmfoto-Ordner hinzu.	Voor opnemen is toestemming voor schermopname nodig (Systeeminstellingen > Privacy en beveiliging). Om schermafbeeldingen te gebruiken die met ⌘⇧3/4/5 zijn gemaakt, voeg je een schermafbeeldingsmap toe bij Mappen bewaken.	截屏需要“录屏”权限（“系统设置”→“隐私与安全性”）。若要获取用 ⌘⇧3/4/5 拍摄的截屏，请在“文件夹监视”中添加截屏文件夹。	Per catturare serve il permesso Registrazione schermo (Impostazioni di Sistema → Privacy e sicurezza). Per usare invece le istantanee fatte con ⌘⇧3/4/5, aggiungi una cartella Istantanee in Monitoraggio cartelle.	Para capturar se necesita el permiso de grabación de pantalla (Ajustes del Sistema → Privacidad y seguridad). Para recoger capturas hechas con ⌘⇧3/4/5, añade una carpeta de capturas en Supervisión de carpetas.
+Save a built-in action with preset options under its own name. It runs in one click, without asking.	Sichere eine integrierte Aktion mit voreingestellten Optionen unter eigenem Namen. Sie wird mit einem Klick ohne Rückfrage ausgeführt.	Bewaar een ingebouwde actie met vooraf ingestelde opties onder een eigen naam. Ze wordt met één klik uitgevoerd, zonder vragen.	以自定名称存储带预设选项的内建操作。只需一次点按即可运行，无需询问。	Salva un'azione integrata con opzioni predefinite e un nome tuo. Si esegue con un clic, senza domande.	Guarda una acción integrada con opciones predefinidas y su propio nombre. Se ejecuta con un clic, sin preguntar.
+No custom actions	Keine eigenen Aktionen	Geen aangepaste acties	无自定义操作	Nessuna azione personalizzata	No hay acciones personalizadas
+Add Custom Action	Eigene Aktion hinzufügen	Voeg aangepaste actie toe	添加自定义操作	Aggiungi azione personalizzata	Añadir acción personalizada
+Custom Action	Eigene Aktion	Aangepaste actie	自定义操作	Azione personalizzata	Acción personalizada
+Action	Aktion	Actie	操作	Azione	Acción
+Application	Programm	Programma	应用程序	Applicazione	Aplicación
+Ask each time	Jedes Mal fragen	Vraag elke keer	每次询问	Chiedi ogni volta	Preguntar siempre
+Options	Optionen	Opties	选项	Opzioni	Opciones
+Save	Sichern	Bewaar	存储	Salva	Guardar
+Shell scripts receive the shelf's file paths as arguments; Automator workflows receive the files as input.	Shell-Skripte erhalten die Dateipfade der Ablage als Argumente, Automator-Arbeitsabläufe die Dateien als Eingabe.	Shell-scripts krijgen de bestandspaden van de plank als argumenten; Automator-workflows krijgen de bestanden als invoer.	Shell 脚本以参数形式接收搁板的文件路径；Automator 工作流程以输入形式接收文件。	Gli script shell ricevono i percorsi dei file del ripiano come argomenti; i flussi di lavoro di Automator ricevono i file come input.	Los scripts de shell reciben las rutas de los archivos como argumentos; los flujos de Automator reciben los archivos como entrada.
+No scripts	Keine Skripte	Geen scripts	无脚本	Nessuno script	No hay scripts
+Output	Ausgabe	Uitvoer	输出	Output	Salida
+Ignore Output	Ausgabe ignorieren	Negeer uitvoer	忽略输出	Ignora output	Ignorar salida
+Copy to Clipboard	In die Zwischenablage kopieren	Kopieer naar klembord	拷贝到剪贴板	Copia negli appunti	Copiar al portapapeles
+Close shelf on success	Ablage bei Erfolg schließen	Sluit plank als het lukt	成功后关闭搁板	Chiudi il ripiano se riesce	Cerrar la bandeja si funciona
+Remove	Entfernen	Verwijder	移除	Rimuovi	Eliminar
+Add Script…	Skript hinzufügen …	Voeg script toe…	添加脚本…	Aggiungi script…	Añadir script…
+Drop files onto a button that appears while you drag — between %lld and %lld actions.	Lege Dateien auf einer Taste ab, die beim Ziehen erscheint – zwischen %lld und %lld Aktionen.	Zet bestanden neer op een knop die tijdens het slepen verschijnt – tussen %lld en %lld acties.	将文件拖放到拖移时出现的按钮上——可设 %lld 至 %lld 个操作。	Rilascia i file su un pulsante che appare durante il trascinamento: da %lld a %lld azioni.	Suelta archivos en un botón que aparece al arrastrar: entre %lld y %lld acciones.
+Show Instant Actions while dragging	Sofortaktionen beim Ziehen zeigen	Toon directe acties tijdens slepen	拖移时显示即时操作	Mostra le azioni istantanee durante il trascinamento	Mostrar acciones instantáneas al arrastrar
+Actions (drag to reorder)	Aktionen (zum Sortieren ziehen)	Acties (sleep om te ordenen)	操作（拖移以重新排序）	Azioni (trascina per riordinare)	Acciones (arrastra para reordenar)
+Accent	Akzent	Accent	强调色	Colore di sottolineatura	Acento
+Add Action	Aktion hinzufügen	Voeg actie toe	添加操作	Aggiungi azione	Añadir acción
+Watch folders and open new files in a shelf — Downloads, Desktop, or the folder macOS saves screenshots to.	Überwache Ordner und öffne neue Dateien in einer Ablage – Downloads, Schreibtisch oder den Ordner für Bildschirmfotos.	Bewaak mappen en open nieuwe bestanden in een plank – Downloads, het bureaublad of de map voor schermafbeeldingen.	监视文件夹并在搁板中打开新文件——如“下载”、桌面或 macOS 存储截屏的文件夹。	Controlla le cartelle e apri i nuovi file in un ripiano: Download, Scrivania o la cartella delle istantanee.	Vigila carpetas y abre los archivos nuevos en una bandeja: Descargas, el escritorio o la carpeta de capturas.
+Watched Folders	Überwachte Ordner	Bewaakte mappen	监视的文件夹	Cartelle monitorate	Carpetas vigiladas
+No folders	Keine Ordner	Geen mappen	无文件夹	Nessuna cartella	No hay carpetas
+Add Folder…	Ordner hinzufügen …	Voeg map toe…	添加文件夹…	Aggiungi cartella…	Añadir carpeta…
+Add Screenshots Folder	Bildschirmfoto-Ordner hinzufügen	Voeg map met schermafbeeldingen toe	添加截屏文件夹	Aggiungi cartella istantanee	Añadir carpeta de capturas
+One shelf per file	Eine Ablage pro Datei	Eén plank per bestand	每个文件一个搁板	Un ripiano per file	Una bandeja por archivo
+Include subfolders	Unterordner einbeziehen	Inclusief submappen	包括子文件夹	Includi sottocartelle	Incluir subcarpetas
+Wait %@ s before showing	%@ s vor dem Anzeigen warten	Wacht %@ s voor tonen	显示前等待 %@ 秒	Attendi %@ s prima di mostrare	Esperar %@ s antes de mostrar
+Show confirmation	Bestätigung zeigen	Toon bevestiging	显示确认	Mostra conferma	Mostrar confirmación
+and	und	en	且	e	y
+or	oder	of	或	o	o
+Extension	Suffix	Extensie	扩展名	Estensione	Extensión
+Add Rule	Regel hinzufügen	Voeg regel toe	添加规则	Aggiungi regola	Añadir regla
+Case sensitive	Groß-/Kleinschreibung beachten	Hoofdlettergevoelig	区分大小写	Maiuscole/minuscole	Distinguir mayúsculas
+Rules	Regeln	Regels	规则	Regole	Reglas
+Every new file is shown.	Jede neue Datei wird angezeigt.	Elk nieuw bestand wordt getoond.	显示每个新文件。	Viene mostrato ogni nuovo file.	Se muestran todos los archivos nuevos.
+Only files matching these rules are shown.	Nur Dateien, die diesen Regeln entsprechen, werden angezeigt.	Alleen bestanden die aan deze regels voldoen worden getoond.	仅显示符合这些规则的文件。	Vengono mostrati solo i file che rispettano queste regole.	Solo se muestran los archivos que cumplen estas reglas.
+Welcome to Stash	Willkommen bei Stash	Welkom bij Stash	欢迎使用 Stash	Benvenuto in Stash	Te damos la bienvenida a Stash
+A floating shelf for anything you drag: collect files from different places, then drop them all at once wherever they need to go.	Eine schwebende Ablage für alles, was du ziehst: Sammle Dateien von verschiedenen Orten und lege sie dann alle zusammen dort ab, wo sie hingehören.	Een zwevende plank voor alles wat je sleept: verzamel bestanden van verschillende plekken en zet ze daarna in één keer neer waar ze moeten zijn.	一个用于拖移内容的浮动搁板：从不同位置收集文件，然后一次性拖放到目的地。	Un ripiano fluttuante per tutto ciò che trascini: raccogli file da posti diversi, poi rilasciali tutti insieme dove servono.	Una bandeja flotante para todo lo que arrastras: reúne archivos de distintos sitios y suéltalos todos a la vez donde los necesites.
+Shake to open a shelf	Zum Öffnen einer Ablage schütteln	Schud om een plank te openen	摇动以打开搁板	Scuoti per aprire un ripiano	Agita para abrir una bandeja
+Start dragging files and give the pointer a quick shake. A shelf appears right where you are.	Beginne, Dateien zu ziehen, und schüttle den Zeiger kurz. Direkt neben dir erscheint eine Ablage.	Begin bestanden te slepen en schud de aanwijzer even. Er verschijnt meteen een plank.	开始拖移文件并快速摇动指针，搁板就会出现在你身边。	Inizia a trascinare i file e scuoti rapidamente il puntatore. Un ripiano appare proprio lì.	Empieza a arrastrar archivos y agita el puntero. Aparecerá una bandeja justo donde estás.
+Or press %@ for a new shelf anywhere	Oder drücke %@ für eine neue Ablage	Of druk op %@ voor een nieuwe plank	或按下 %@ 随时新建搁板	Oppure premi %@ per un nuovo ripiano	O pulsa %@ para una bandeja nueva en cualquier momento
+Drop onto the menu bar icon	Auf dem Symbol in der Menüleiste ablegen	Zet neer op het symbool in de menubalk	拖放到菜单栏图标上	Rilascia sull'icona della barra dei menu	Suelta en el icono de la barra de menús
+On Macs with a notch, drop onto the notch	Auf Macs mit Notch auf der Notch ablegen	Zet op Macs met een notch neer op de notch	在有刘海的 Mac 上，拖放到刘海	Sui Mac con notch, rilascia sul notch	En los Mac con muesca, suelta en la muesca
+Prefer a key? Turn on modifier activation in Settings	Lieber eine Taste? Aktiviere die Sondertaste in den Einstellungen	Liever een toets? Schakel de speciale toets in bij Instellingen	更喜欢用按键？请在设置中打开修饰键激活	Preferisci un tasto? Attiva il tasto modificatore nelle impostazioni	¿Prefieres una tecla? Activa la tecla modificadora en Ajustes
+Collect, then drag out	Sammeln, dann herausziehen	Verzamel en sleep naar buiten	先收集，再拖出	Raccogli, poi trascina fuori	Reúne y luego arrastra
+Drop more items onto the stack as you go. Drag the stack out to move everything at once, or click it to pick single files.	Lege nach und nach weitere Objekte auf dem Stapel ab. Ziehe den Stapel heraus, um alles auf einmal zu bewegen, oder klicke darauf, um einzelne Dateien zu wählen.	Zet onderweg meer onderdelen op de stapel. Sleep de stapel naar buiten om alles in één keer te verplaatsen, of klik erop om losse bestanden te kiezen.	随时将更多项目拖放到堆栈上。拖出堆栈即可一次性移动所有内容，或点按以选取单个文件。	Aggiungi altri elementi alla pila man mano. Trascina fuori la pila per spostare tutto insieme, oppure fai clic per scegliere singoli file.	Suelta más ítems en la pila sobre la marcha. Arrastra la pila para moverlo todo a la vez o haz clic para elegir archivos sueltos.
+Hold ⌘ while dragging out to move instead of copy	Halte beim Herausziehen ⌘ gedrückt, um zu bewegen statt zu kopieren	Houd ⌘ ingedrukt bij naar buiten slepen om te verplaatsen in plaats van te kopiëren	拖出时按住 ⌘ 可移动而非拷贝	Tieni premuto ⌘ mentre trascini fuori per spostare invece di copiare	Mantén ⌘ al arrastrar para mover en lugar de copiar
+Pin a shelf to keep it around after you empty it	Hefte eine Ablage an, damit sie auch leer erhalten bleibt	Zet een plank vast om hem te bewaren als hij leeg is	固定搁板，清空后也会保留	Fissa un ripiano per tenerlo anche quando è vuoto	Fija una bandeja para conservarla aunque la vacíes
+Drag a shelf to the screen edge to dock it out of the way	Ziehe eine Ablage an den Bildschirmrand, um sie dort anzudocken	Sleep een plank naar de schermrand om hem daar te parkeren	将搁板拖到屏幕边缘即可停靠，不碍事	Trascina un ripiano sul bordo dello schermo per agganciarlo	Arrastra una bandeja al borde de la pantalla para acoplarla
+Do more with your files	Mehr mit deinen Dateien machen	Doe meer met je bestanden	用文件做更多事	Fai di più con i tuoi file	Haz más con tus archivos
+Use the menu on a shelf to resize or convert images, make PDFs and ZIPs, extract text, share, or upload to your own storage.	Mit dem Menü einer Ablage kannst du Bilder skalieren oder konvertieren, PDFs und ZIPs erstellen, Text extrahieren, teilen oder in deinen eigenen Speicher hochladen.	Gebruik het menu van een plank om afbeeldingen te schalen of te converteren, pdf's en zips te maken, tekst te extraheren, te delen of naar je eigen opslag te uploaden.	使用搁板菜单调整图像大小或转换格式、制作 PDF 和 ZIP、提取文本、共享或上传到你自己的存储空间。	Usa il menu di un ripiano per ridimensionare o convertire immagini, creare PDF e ZIP, estrarre testo, condividere o caricare nel tuo spazio di archiviazione.	Usa el menú de una bandeja para redimensionar o convertir imágenes, crear PDF y ZIP, extraer texto, compartir o subir a tu propio almacenamiento.
+Press ⌘K in a shelf to search every action	Drücke ⌘K in einer Ablage, um alle Aktionen zu durchsuchen	Druk in een plank op ⌘K om alle acties te doorzoeken	在搁板中按下 ⌘K 可搜索所有操作	Premi ⌘K in un ripiano per cercare tutte le azioni	Pulsa ⌘K en una bandeja para buscar cualquier acción
+Instant Actions appear while you drag, so a drop is all it takes	Sofortaktionen erscheinen beim Ziehen – einmal ablegen genügt	Directe acties verschijnen tijdens het slepen, dus neerzetten is genoeg	即时操作会在拖移时出现，一次拖放即可完成	Le azioni istantanee appaiono durante il trascinamento: basta rilasciare	Las acciones instantáneas aparecen al arrastrar: basta con soltar
+Upload to S3, R2, Dropbox and more with your own accounts	Lade mit deinen eigenen Accounts zu S3, R2, Dropbox und mehr hoch	Upload naar S3, R2, Dropbox en meer met je eigen accounts	使用你自己的账户上传到 S3、R2、Dropbox 等	Carica su S3, R2, Dropbox e altro con i tuoi account	Sube a S3, R2, Dropbox y más con tus propias cuentas
+Make it yours	Ganz nach deinem Geschmack	Maak het helemaal van jou	随心定制	Personalizzalo	Hazlo a tu manera
+You can change all of this later in Settings.	Du kannst all das später in den Einstellungen ändern.	Je kunt dit later allemaal wijzigen in Instellingen.	你可以稍后在设置中更改所有这些选项。	Puoi modificare tutto in seguito nelle impostazioni.	Puedes cambiar todo esto más tarde en Ajustes.
+Launch Stash at login	Stash beim Anmelden starten	Open Stash bij inloggen	登录时启动 Stash	Apri Stash al login	Abrir Stash al iniciar sesión
+Show menu bar icon	Symbol in der Menüleiste zeigen	Toon symbool in menubalk	显示菜单栏图标	Mostra icona nella barra dei menu	Mostrar icono en la barra de menús
+Back	Zurück	Vorige	返回	Indietro	Atrás
+Continue	Fortfahren	Ga door	继续	Continua	Continuar
+Open Settings	Einstellungen öffnen	Open Instellingen	打开设置	Apri impostazioni	Abrir Ajustes
+Get Started	Los geht’s	Aan de slag	开始使用	Inizia	Empezar
+Page %lld of %lld	Seite %lld von %lld	Pagina %lld van %lld	第 %lld 页，共 %lld 页	Pagina %lld di %lld	Página %lld de %lld
+New in Stash	Neu in Stash	Nieuw in Stash	Stash 新功能	Novità di Stash	Novedades de Stash
+Shake, notch, menu bar and shortcut activation; docking; pinned and recent shelves.	Öffnen durch Schütteln, Notch, Menüleiste und Kürzel; Andocken; angeheftete und letzte Ablagen.	Activeren via schudden, notch, menubalk en toetscombinaties; parkeren; vastgezette en recente planken.	摇动、刘海、菜单栏和快捷键激活；停靠；固定和最近的搁板。	Attivazione con scuotimento, notch, barra dei menu e abbreviazioni; aggancio; ripiani fissati e recenti.	Activación al agitar, con la muesca, la barra de menús y atajos; acoplamiento; bandejas fijadas y recientes.
+Actions	Aktionen	Acties	操作	Azioni	Acciones
+Image, PDF, text and file actions, the Command Bar, Instant Actions, custom actions and scripts.	Aktionen für Bilder, PDFs, Text und Dateien, die Befehlsleiste, Sofortaktionen, eigene Aktionen und Skripte.	Acties voor afbeeldingen, pdf's, tekst en bestanden, de opdrachtbalk, directe acties, aangepaste acties en scripts.	图像、PDF、文本和文件操作，命令栏，即时操作，自定义操作和脚本。	Azioni per immagini, PDF, testo e file, la barra dei comandi, azioni istantanee, azioni personalizzate e script.	Acciones de imagen, PDF, texto y archivo, la barra de comandos, acciones instantáneas, acciones personalizadas y scripts.
+Watch folders with rules and capture screenshots straight into a shelf.	Überwache Ordner mit Regeln und nimm Bildschirmfotos direkt in eine Ablage auf.	Bewaak mappen met regels en maak schermafbeeldingen direct in een plank.	使用规则监视文件夹，并将截屏直接放入搁板。	Controlla le cartelle con regole e cattura istantanee direttamente in un ripiano.	Vigila carpetas con reglas y haz capturas directamente en una bandeja.
+Bring-your-own Cloud	Deine eigene Cloud	Je eigen cloud	自带云存储	Il tuo cloud	Tu propia nube
+Upload to S3 or R2, Dropbox, Google Drive, OneDrive or Imgur and copy a link.	Lade zu S3 oder R2, Dropbox, Google Drive, OneDrive oder Imgur hoch und kopiere einen Link.	Upload naar S3 of R2, Dropbox, Google Drive, OneDrive of Imgur en kopieer een link.	上传到 S3 或 R2、Dropbox、Google Drive、OneDrive 或 Imgur，并拷贝链接。	Carica su S3 o R2, Dropbox, Google Drive, OneDrive o Imgur e copia un link.	Sube a S3 o R2, Dropbox, Google Drive, OneDrive o Imgur y copia un enlace.
+On supported Macs, shelves name themselves on-device.	Auf unterstützten Macs benennen sich Ablagen direkt auf dem Gerät.	Op ondersteunde Macs geven planken zichzelf een naam op het apparaat.	在支持的 Mac 上，搁板会在设备端自动命名。	Sui Mac supportati, i ripiani si danno un nome sul dispositivo.	En los Mac compatibles, las bandejas se nombran solas en el dispositivo.
+New Shelf From Clipboard	Neue Ablage aus Zwischenablage	Nieuwe plank van klembord	从剪贴板新建搁板	Nuovo ripiano dagli appunti	Nueva bandeja desde el portapapeles
+New Clipboard Shelf	Neue Zwischenablage-Ablage	Nieuwe klembordplank	新建剪贴板搁板	Nuovo ripiano appunti	Nueva bandeja de portapapeles
+Select Shelf	Ablage auswählen	Selecteer plank	选择搁板	Seleziona ripiano	Seleccionar bandeja
+Reopen Last Closed Shelf	Zuletzt geschlossene Ablage erneut öffnen	Open laatst gesloten plank opnieuw	重新打开上次关闭的搁板	Riapri l'ultimo ripiano chiuso	Reabrir la última bandeja cerrada
+Close All Shelves	Alle Ablagen schließen	Sluit alle planken	关闭所有搁板	Chiudi tutti i ripiani	Cerrar todas las bandejas
+Toggle Docking for All Shelves	Andocken für alle Ablagen umschalten	Schakel parkeren voor alle planken	切换所有搁板的停靠	Attiva/disattiva aggancio di tutti i ripiani	Activar o desactivar el acoplamiento de todas las bandejas
+New in This Version…	Neu in dieser Version …	Nieuw in deze versie…	此版本的新功能…	Novità di questa versione…	Novedades de esta versión…
+Quick Start Guide…	Kurzanleitung …	Snelstartgids…	快速入门指南…	Guida rapida…	Guía de inicio rápido…
+Close	Schließen	Sluit	关闭	Chiudi	Cerrar
+Quick Look	Übersicht	Snelle weergave	快速查看	Quick Look	Vista rápida
+Dock to Nearest Edge	Am nächsten Rand andocken	Parkeer aan dichtstbijzijnde rand	停靠到最近的边缘	Aggancia al bordo più vicino	Acoplar al borde más cercano
+Dock to Left Edge	Am linken Rand andocken	Parkeer aan linkerrand	停靠到左边缘	Aggancia al bordo sinistro	Acoplar al borde izquierdo
+Dock to Right Edge	Am rechten Rand andocken	Parkeer aan rechterrand	停靠到右边缘	Aggancia al bordo destro	Acoplar al borde derecho
+Command Bar	Befehlsleiste	Opdrachtbalk	命令栏	Barra dei comandi	Barra de comandos
+Clear Contents	Inhalt löschen	Wis inhoud	清除内容	Svuota contenuto	Borrar contenido
+Copy Contents	Inhalt kopieren	Kopieer inhoud	拷贝内容	Copia contenuto	Copiar contenido
+Paste Contents	Inhalt einsetzen	Plak inhoud	粘贴内容	Incolla contenuto	Pegar contenido
+Action Menu	Aktionsmenü	Actiemenu	操作菜单	Menu azioni	Menú de acciones
+Open Detail View	Detailansicht öffnen	Open detailweergave	打开详细视图	Apri vista dettagliata	Abrir vista detallada
+Open	Öffnen	Open	打开	Apri	Abrir
+Share	Teilen	Deel	共享	Condividi	Compartir
+Cloud	Cloud	Cloud	云	Cloud	Nube
+Clipboard	Zwischenablage	Klembord	剪贴板	Appunti	Portapapeles
+Image Actions	Bildaktionen	Afbeeldingsacties	图像操作	Azioni immagine	Acciones de imagen
+PDF Actions	PDF-Aktionen	Pdf-acties	PDF 操作	Azioni PDF	Acciones de PDF
+Text Actions	Textaktionen	Tekstacties	文本操作	Azioni testo	Acciones de texto
+General Actions	Allgemeine Aktionen	Algemene acties	通用操作	Azioni generali	Acciones generales
+Shelf	Ablage	Plank	搁板	Ripiano	Bandeja
+Open With	Öffnen mit	Open met	打开方式	Apri con	Abrir con
+Show in Finder	Im Finder zeigen	Toon in Finder	在访达中显示	Mostra nel Finder	Mostrar en el Finder
+AirDrop	AirDrop	AirDrop	隔空投送	AirDrop	AirDrop
+Mail	Mail	Mail	邮件	Mail	Mail
+Messages	Nachrichten	Berichten	信息	Messaggi	Mensajes
+Add to Photos	Zu Fotos hinzufügen	Voeg toe aan Foto's	添加到照片	Aggiungi a Foto	Añadir a Fotos
+More	Mehr	Meer	更多	Altro	Más
+Copy S3 Link…	S3-Link kopieren …	Kopieer S3-link…	拷贝 S3 链接…	Copia link S3…	Copiar enlace de S3…
+Copy iCloud Link	iCloud-Link kopieren	Kopieer iCloud-link	拷贝 iCloud 链接	Copia link iCloud	Copiar enlace de iCloud
+Copy Dropbox Link…	Dropbox-Link kopieren …	Kopieer Dropbox-link…	拷贝 Dropbox 链接…	Copia link Dropbox…	Copiar enlace de Dropbox…
+Copy Google Drive Link…	Google Drive-Link kopieren …	Kopieer Google Drive-link…	拷贝 Google Drive 链接…	Copia link Google Drive…	Copiar enlace de Google Drive…
+Copy OneDrive Link…	OneDrive-Link kopieren …	Kopieer OneDrive-link…	拷贝 OneDrive 链接…	Copia link OneDrive…	Copiar enlace de OneDrive…
+Copy Imgur Link	Imgur-Link kopieren	Kopieer Imgur-link	拷贝 Imgur 链接	Copia link Imgur	Copiar enlace de Imgur
+Add From Clipboard	Aus Zwischenablage hinzufügen	Voeg toe van klembord	从剪贴板添加	Aggiungi dagli appunti	Añadir desde el portapapeles
+Copy	Kopieren	Kopieer	拷贝	Copia	Copiar
+Copy Path	Pfad kopieren	Kopieer pad	拷贝路径	Copia percorso	Copiar ruta
+Resize…	Größe ändern …	Wijzig grootte…	调整大小…	Ridimensiona…	Redimensionar…
+Convert Format…	Format konvertieren …	Converteer formaat…	转换格式…	Converti formato…	Convertir formato…
+Compress…	Komprimieren …	Comprimeer…	压缩…	Comprimi…	Comprimir…
+Remove Metadata	Metadaten entfernen	Verwijder metagegevens	移除元数据	Rimuovi metadati	Eliminar metadatos
+Stitch…	Zusammenfügen …	Voeg samen…	拼接…	Unisci…	Unir…
+Extract Text	Text extrahieren	Extraheer tekst	提取文本	Estrai testo	Extraer texto
+Create PDF…	PDF erstellen …	Maak pdf…	创建 PDF…	Crea PDF…	Crear PDF…
+Redact Text…	Text schwärzen …	Maak tekst onleesbaar…	涂黑文本…	Oscura testo…	Ocultar texto…
+Set Desktop Picture	Als Schreibtischhintergrund festlegen	Stel in als bureaubladachtergrond	设定为桌面图片	Imposta come sfondo scrivania	Usar como fondo de escritorio
+Stitch PDFs…	PDFs zusammenfügen …	Voeg pdf's samen…	拼接 PDF…	Unisci PDF…	Unir PDF…
+Protect with Password…	Mit Passwort schützen …	Beveilig met wachtwoord…	使用密码保护…	Proteggi con password…	Proteger con contraseña…
+Copy Text Content	Textinhalt kopieren	Kopieer tekstinhoud	拷贝文本内容	Copia contenuto di testo	Copiar contenido de texto
+Create ZIP Archive…	ZIP-Archiv erstellen …	Maak zip-archief…	创建 ZIP 归档…	Crea archivio ZIP…	Crear archivo ZIP…
+Copy to…	Kopieren nach …	Kopieer naar…	拷贝到…	Copia in…	Copiar en…
+Move to…	Bewegen nach …	Verplaats naar…	移到…	Sposta in…	Mover a…
+Rename…	Umbenennen …	Wijzig naam…	重新命名…	Rinomina…	Renombrar…
+Batch Rename…	Stapelweise umbenennen …	Wijzig namen in batch…	批量重新命名…	Rinomina in blocco…	Renombrar por lotes…
+Move to Trash	In den Papierkorb legen	Verplaats naar prullenmand	移到废纸篓	Sposta nel Cestino	Trasladar a la papelera
+Get Info	Informationen	Toon info	显示简介	Ottieni informazioni	Obtener información
+Clear Shelf	Ablage leeren	Wis plank	清空搁板	Svuota ripiano	Vaciar bandeja
+Dock to Edge	Am Rand andocken	Parkeer aan rand	停靠到边缘	Aggancia al bordo	Acoplar al borde
+Pin Shelf	Ablage anheften	Zet plank vast	固定搁板	Fissa ripiano	Fijar bandeja
+Unpin Shelf	Ablage lösen	Maak plank los	取消固定搁板	Sblocca ripiano	Dejar de fijar bandeja
+Undock	Abdocken	Maak los	取消停靠	Sgancia	Desacoplar
+Shelf Settings…	Ablageeinstellungen …	Plankinstellingen…	搁板设置…	Impostazioni ripiano…	Ajustes de la bandeja…
+Drop files here	Dateien hier ablegen	Zet bestanden hier neer	将文件拖放到此处	Rilascia i file qui	Suelta archivos aquí

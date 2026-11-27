@@ -2,6 +2,7 @@
 import AppKit
 import Preferences
 import ServiceManagement
+import ShelfUI
 import StashCore
 import SwiftUI
 
@@ -56,7 +57,9 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case activation, interaction, general, cloud, screenshots, customActions, instantActions, folders, about
     var id: String { rawValue }
 
-    var title: String {
+    var title: String { localized(englishTitle) }
+
+    var englishTitle: String {
         switch self {
         case .activation: "Shelf Activation"
         case .interaction: "Shelf Interaction"
@@ -103,7 +106,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
         guard let urlName else { return nil }
         let key = urlName.lowercased().replacingOccurrences(of: "-", with: "")
         guard let match = SettingsSection.allCases.first(where: {
-            $0.rawValue.lowercased() == key || $0.title.lowercased().replacingOccurrences(of: " ", with: "") == key
+            $0.rawValue.lowercased() == key || $0.englishTitle.lowercased().replacingOccurrences(of: " ", with: "") == key
         }) else { return nil }
         self = match
     }

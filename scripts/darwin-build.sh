@@ -42,6 +42,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSUIElement</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleURLTypes</key><array><dict>
     <key>CFBundleURLName</key><string>io.github.richardjsun.stash</string>
     <key>CFBundleURLSchemes</key><array><string>stash</string></array></dict></array>
@@ -53,5 +54,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSRequiredContext</key><dict/></dict></array>
 </dict></plist>
 PLIST
+cp "$ROOT/Apps/Stash/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# String catalogs need Xcode's compiler; ship the English source strings only (the CI .app is localized).
 rcodesign sign --entitlements-xml-file "$ROOT/Config/Entitlements/App.entitlements" "$APP" >/dev/null
 echo "Built $APP ($(llvm-lipo-23 -archs "$APP/Contents/MacOS/Stash"); SDK $SDK_VERSION)"

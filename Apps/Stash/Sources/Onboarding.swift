@@ -120,7 +120,7 @@ struct OnboardingView: View {
         .frame(width: 620, height: 500)
     }
 
-    private func page(symbol: String, tint: Color, title: String, text: String, @ViewBuilder extra: () -> some View = { EmptyView() }) -> some View {
+    private func page(symbol: String, tint: Color, title: LocalizedStringKey, text: LocalizedStringKey, @ViewBuilder extra: () -> some View = { EmptyView() }) -> some View {
         VStack(spacing: 16) {
             Image(systemName: symbol)
                 .font(.system(size: 52, weight: .medium))
@@ -199,14 +199,14 @@ struct OnboardingView: View {
         }
     }
 
-    private func tip(_ symbol: String, _ text: String) -> some View {
+    private func tip(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(Color.accentColor).frame(width: 22) }
     }
 }
 
 struct WhatsNewView: View {
     let close: () -> Void
-    private let items: [(String, String, String)] = [
+    private let items: [(String, LocalizedStringKey, LocalizedStringKey)] = [
         ("tray.full", "Shelves", "Shake, notch, menu bar and shortcut activation; docking; pinned and recent shelves."),
         ("wand.and.stars", "Actions", "Image, PDF, text and file actions, the Command Bar, Instant Actions, custom actions and scripts."),
         ("folder.badge.gearshape", "Folder Monitoring", "Watch folders with rules and capture screenshots straight into a shelf."),
@@ -217,7 +217,8 @@ struct WhatsNewView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("New in Stash").font(.largeTitle.bold()).frame(maxWidth: .infinity)
-            ForEach(items, id: \.1) { symbol, title, text in
+            ForEach(items.indices, id: \.self) { i in
+                let (symbol, title, text) = items[i]
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: symbol).font(.title2).foregroundStyle(Color.accentColor).frame(width: 32)
                     VStack(alignment: .leading, spacing: 2) {

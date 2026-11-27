@@ -67,9 +67,9 @@ struct DockedShelfView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .scaleEffect(model.isDropTargeted ? 1.1 : 1)
-        .help(model.shelf.title)
+        .help(model.displayTitle)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Docked shelf, \(model.shelf.title)")
+        .accessibilityLabel("Docked shelf, \(model.displayTitle)")
         .accessibilityHint("Click to bring the shelf back")
     }
 }
@@ -131,7 +131,7 @@ struct CollapsedShelfView: View {
                 if !model.shelf.items.isEmpty { model.actions?.showDetail(true) }
             } label: {
                 HStack(spacing: 3) {
-                    Text(model.shelf.title).lineLimit(1).truncationMode(.middle)
+                    Text(model.displayTitle).lineLimit(1).truncationMode(.middle)
                     if !model.shelf.items.isEmpty { Image(systemName: "chevron.right").font(.caption2.weight(.bold)) }
                 }
                 .font(.callout.weight(.medium))
@@ -145,7 +145,7 @@ struct CollapsedShelfView: View {
             .opacity(model.isDraggingOut ? 0.3 : 1)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Shelf, \(model.shelf.title)")
+        .accessibilityLabel("Shelf, \(model.displayTitle)")
     }
 }
 

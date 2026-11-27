@@ -19,7 +19,7 @@ public enum ActionMenu {
         var allActions: [ActionID] = []
 
         func entry(_ id: ActionID) -> NSMenuItem {
-            let title = id == .copyItems ? (items.isEmpty ? "Copy" : "Copy \(Shelf.defaultTitle(for: items))") : id.title
+            let title = id == .copyItems ? (items.isEmpty ? localized("Copy") : "\(localized("Copy")) \(Shelf.defaultTitle(for: items))") : id.localizedTitle
             let item = ClosureMenuItem(title: title) { [weak shelf] in if let shelf { runner.run(id, on: shelf, items: items) } }
             icon(item, id.symbol)
             return item
@@ -66,7 +66,7 @@ public enum ActionMenu {
                 let ids = allActions.filter { $0.category == category }
                 guard !ids.isEmpty else { continue }
                 if !sub.items.isEmpty { sub.addItem(.separator()) }
-                sub.addItem(.sectionHeader(title: category.title))
+                sub.addItem(.sectionHeader(title: category.localizedTitle))
                 for id in ids {
                     switch id {
                     case .copyTo, .moveTo: sub.addItem(transferItem(id, items, shelf: shelf, runner: runner))
@@ -94,9 +94,9 @@ public enum ActionMenu {
         let clear = entry(.clearShelf)
         clear.isEnabled = !shelf.model.shelf.items.isEmpty
         menu.addItem(clear)
-        menu.addItem(shelf.isDocked ? closure("Undock", "sidebar.left") { [weak shelf] in shelf?.undock() } : entry(.dockToEdge))
+        menu.addItem(shelf.isDocked ? closure(localized("Undock"), "sidebar.left") { [weak shelf] in shelf?.undock() } : entry(.dockToEdge))
         menu.addItem(customizeItem(shelf, runner: runner))
-        menu.addItem(closure("Settings…", "gearshape") { runner.openSettings?(nil) })
+        menu.addItem(closure(localized("Settings…"), "gearshape") { runner.openSettings?(nil) })
         return menu
     }
 
@@ -113,7 +113,7 @@ public enum ActionMenu {
 
     /// Open With: the default app first, then every app that can open all items (4.9).
     static func openWithItem(_ items: [ShelfItem], runner: ActionRunner) -> NSMenuItem {
-        let item = NSMenuItem(title: ActionID.openWith.title, action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: ActionID.openWith.localizedTitle, action: nil, keyEquivalent: "")
         icon(item, ActionID.openWith.symbol)
         let sub = NSMenu()
         let urls = items.map(\.url)
@@ -190,7 +190,7 @@ public enum ActionMenu {
         let item = NSMenuItem(title: "Customize", action: nil, keyEquivalent: "")
         icon(item, "slider.horizontal.3")
         let sub = NSMenu()
-        sub.addItem(closure("Shelf Settings…", "slider.horizontal.3") { [weak shelf] in if let shelf { runner.run(.shelfSettings, on: shelf) } })
+        sub.addItem(closure(localized("Shelf Settings…"), "slider.horizontal.3") { [weak shelf] in if let shelf { runner.run(.shelfSettings, on: shelf) } })
         let colors = NSMenuItem(title: "Color", action: nil, keyEquivalent: "")
         let colorMenu = NSMenu()
         let none = ClosureMenuItem(title: "None") { [weak shelf] in shelf?.setColor(nil) }
@@ -236,7 +236,7 @@ public enum ActionMenu {
         menu.addItem(.sectionHeader(title: "Recent Actions"))
         for raw in ids {
             guard let id = ActionID(rawValue: raw) else { continue }
-            let item = ClosureMenuItem(title: id.title) { [weak shelf] in if let shelf { runner.run(id, on: shelf, items: items) } }
+            let item = ClosureMenuItem(title: id.localizedTitle) { [weak shelf] in if let shelf { runner.run(id, on: shelf, items: items) } }
             icon(item, id.symbol)
             menu.addItem(item)
         }

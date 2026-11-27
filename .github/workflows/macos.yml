@@ -79,3 +79,25 @@ jobs:
           name: captures-macos26
           path: ${{ runner.temp }}/captures
           if-no-files-found: ignore
+
+  # Tag vX.Y.Z to publish the ad-hoc signed build as a GitHub release (free, unsigned by Developer ID).
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, backcompat]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Stash-app
+          path: ${{ runner.temp }}
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mv "$RUNNER_TEMP/Stash.zip" "$RUNNER_TEMP/Stash-$TAG.zip"
+          gh release create "$TAG" "$RUNNER_TEMP/Stash-$TAG.zip" --repo "$GITHUB_REPOSITORY" --title "Stash $TAG" \
+            --notes "Ad-hoc signed build. First launch: right-click Stash.app → Open, or run \`xattr -dr com.apple.quarantine Stash.app\`."

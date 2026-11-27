@@ -120,7 +120,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @discardableResult
     private func add(_ menu: NSMenu, _ title: String, binding: ShortcutBinding? = nil, _ action: @escaping () -> Void) -> NSMenuItem {
-        let item = ClosureMenuItem(title: title, action: action)
+        let item = ClosureMenuItem(title: localized(title), action: action)
         if let binding, binding.enabled { Self.apply(binding, to: item) }
         menu.addItem(item)
         return item

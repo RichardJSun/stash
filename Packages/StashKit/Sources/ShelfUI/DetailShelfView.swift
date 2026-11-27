@@ -20,7 +20,7 @@ struct DetailShelfView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(model.browseStack.last?.lastPathComponent ?? model.shelf.title)
+                    Text(model.browseStack.last?.lastPathComponent ?? model.displayTitle)
                         .font(.headline).lineLimit(1)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -28,7 +28,7 @@ struct DetailShelfView: View {
                 if !model.isBrowsingFolder {
                     Menu {
                         ForEach(ShelfSortOrder.allCases, id: \.self) { order in
-                            Button(order.title) { model.sort(by: order) }
+                            Button(localized(order.title)) { model.sort(by: order) }
                         }
                     } label: {
                         Image(systemName: "arrow.up.arrow.down")

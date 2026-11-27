@@ -31,7 +31,7 @@ struct CloudSettingsView: View {
             Section("S3 / S3-Compatible (Amazon S3, Cloudflare R2, Backblaze B2, MinIO…)") {
                 Toggle("Enable", isOn: enabled(.s3))
                 Picker("Provider", selection: c.s3.provider) {
-                    ForEach(S3Configuration.Provider.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(S3Configuration.Provider.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 TextField("Bucket", text: c.s3.bucket)
                 TextField("Region", text: c.s3.region, prompt: Text(model.settings.cloud.s3.provider == .aws ? "us-east-1" : "auto"))
@@ -45,7 +45,7 @@ struct CloudSettingsView: View {
                 SecureField("Secret access key", text: $secret, prompt: Text(Keychain.get("s3.secret") == nil ? "Required" : "Saved in Keychain"))
                     .onSubmit(saveSecret)
                 Picker("Access", selection: c.s3.acl) {
-                    ForEach(S3Configuration.ACL.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(S3Configuration.ACL.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 Toggle("Presigned links", isOn: c.s3.presign)
                 if model.settings.cloud.s3.presign {
@@ -69,7 +69,7 @@ struct CloudSettingsView: View {
                 }
             }
             ForEach([CloudProvider.dropbox, .googleDrive, .oneDrive], id: \.self) { provider in
-                Section(provider.title) {
+                Section(LocalizedStringKey(provider.title)) {
                     TextField("OAuth client ID", text: clientID(provider))
                         .help("Create a free app in the provider's developer console with redirect URI http://127.0.0.1 (any port).")
                     HStack {
@@ -194,10 +194,10 @@ struct ScreenshotSettingsView: View {
                     }
                 }
                 Picker("Show in", selection: s.showIn) {
-                    ForEach(WatchedFolder.ShowIn.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(WatchedFolder.ShowIn.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 Picker("Format", selection: s.format) {
-                    ForEach(ScreenshotSettings.Format.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(ScreenshotSettings.Format.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 Toggle("Exclude window shadow", isOn: s.excludeWindowShadow)
                 Toggle("Copy to clipboard", isOn: s.copyToClipboard)
@@ -207,7 +207,7 @@ struct ScreenshotSettingsView: View {
                 ForEach([GlobalShortcut.captureScreen, .captureWindow, .captureArea], id: \.self) { sc in
                     let b = model.binding(sc)
                     HStack {
-                        Toggle(sc.title, isOn: b.enabled)
+                        Toggle(LocalizedStringKey(sc.title), isOn: b.enabled)
                         Spacer()
                         ShortcutRecorder(binding: b).disabled(!b.wrappedValue.enabled)
                     }
@@ -215,7 +215,7 @@ struct ScreenshotSettingsView: View {
             }
             Section("Menu Bar") {
                 ForEach(ScreenshotSettings.Mode.allCases, id: \.self) { mode in
-                    Toggle(mode.title, isOn: Binding(get: { model.settings.screenshots.menuBarModes.contains(mode) }, set: { on in
+                    Toggle(LocalizedStringKey(mode.title), isOn: Binding(get: { model.settings.screenshots.menuBarModes.contains(mode) }, set: { on in
                         if on { model.settings.screenshots.menuBarModes.insert(mode) } else { model.settings.screenshots.menuBarModes.remove(mode) }
                     }))
                 }
@@ -245,7 +245,7 @@ struct CustomActionsSettings: View {
                     HStack {
                         Label(custom.name, systemImage: custom.action.symbol)
                         Spacer()
-                        Text(custom.action.title).foregroundStyle(.secondary).font(.callout)
+                        Text(LocalizedStringKey(custom.action.title)).foregroundStyle(.secondary).font(.callout)
                         Button("Edit") { editing = custom }
                         Button(role: .destructive) { model.settings.customActions.removeAll { $0.id == custom.id } } label: { Image(systemName: "trash") }
                     }
@@ -254,7 +254,7 @@ struct CustomActionsSettings: View {
                 .onMove { model.settings.customActions.move(fromOffsets: $0, toOffset: $1) }
                 Menu("Add Custom Action") {
                     ForEach(CustomAction.supportedActions, id: \.self) { id in
-                        Button(id.title) { editing = CustomAction(name: id.title.replacingOccurrences(of: "…", with: ""), action: id) }
+                        Button(LocalizedStringKey(id.title)) { editing = CustomAction(name: id.title.replacingOccurrences(of: "…", with: ""), action: id) }
                     }
                 }
                 .fixedSize()
@@ -287,7 +287,7 @@ struct CustomActionEditor: View {
             Text("Custom Action").font(.headline)
             Form {
                 TextField("Name", text: $custom.name)
-                LabeledContent("Action") { Label(custom.action.title, systemImage: custom.action.symbol) }
+                LabeledContent("Action") { Label(LocalizedStringKey(custom.action.title), systemImage: custom.action.symbol) }
                 Toggle("Show in main menu", isOn: $custom.showInMainMenu)
                 if custom.action == .openWith {
                     LabeledContent("Application") {
@@ -343,7 +343,7 @@ struct CustomActionEditor: View {
             Stepper("\(field.label): \(Int(b.wrappedValue))\(suffix)", value: b, in: range, step: step)
         case .choice(let options):
             Picker(field.label, selection: Binding(get: { value(field).string }, set: { set(field, .choice($0)) })) {
-                ForEach(options, id: \.id) { Text($0.title).tag($0.id) }
+                ForEach(options, id: \.id) { Text(LocalizedStringKey($0.title)).tag($0.id) }
             }
         case .toggle:
             Toggle(field.label, isOn: Binding(get: { value(field).bool }, set: { set(field, .bool($0)) }))
@@ -376,7 +376,7 @@ struct ScriptsSheet: View {
                             Text((script.path as NSString).abbreviatingWithTildeInPath).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
                         }
                         Picker("Output", selection: $script.output) {
-                            ForEach(CustomScript.Output.allCases, id: \.self) { Text($0.title).tag($0) }
+                            ForEach(CustomScript.Output.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                         }
                         Toggle("Close shelf on success", isOn: $script.closeShelfOnSuccess)
                         Toggle("Show in main menu", isOn: $script.showInMainMenu)
@@ -446,9 +446,9 @@ struct InstantActionsSettings: View {
                 .onMove { model.settings.instantActions.slots.move(fromOffsets: $0, toOffset: $1) }
                 Menu("Add Action") {
                     ForEach(ActionID.Category.allCases.filter { $0 != .shelf }, id: \.self) { cat in
-                        Menu(cat.title) {
+                        Menu(LocalizedStringKey(cat.title)) {
                             ForEach(ActionID.allCases.filter { $0.category == cat }, id: \.self) { id in
-                                Button(id.title) { _ = model.settings.instantActions.add(.builtIn(id)) }
+                                Button(LocalizedStringKey(id.title)) { _ = model.settings.instantActions.add(.builtIn(id)) }
                             }
                         }
                     }
@@ -559,7 +559,7 @@ struct FolderEditor: View {
             Form {
                 Section {
                     Picker("Show in", selection: $folder.showIn) {
-                        ForEach(WatchedFolder.ShowIn.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(WatchedFolder.ShowIn.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                     }
                     Toggle("One shelf per file", isOn: $folder.newShelfPerFile).disabled(folder.showIn == .existingShelf)
                     Toggle("Include subfolders", isOn: $folder.includeSubfolders)
@@ -588,7 +588,7 @@ struct FolderEditor: View {
                             .labelsHidden().frame(width: 130)
                             if rule.field == .kind {
                                 Picker("", selection: $rule.value) {
-                                    ForEach(FileKind.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+                                    ForEach(FileKind.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0.rawValue) }
                                 }
                                 .labelsHidden()
                             } else {

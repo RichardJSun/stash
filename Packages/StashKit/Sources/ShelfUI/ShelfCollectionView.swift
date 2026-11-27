@@ -336,10 +336,15 @@ final class ShelfItemCell: NSCollectionViewItem {
         guard let item else { return }
         icon.image = model.thumbnails.image(for: item.url)
         detailLabel.stringValue = model.metadata.subtitle(for: item.url)
+        // Q4: one VoiceOver element per item: "name, details", with the icon hidden.
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.cell)
+        view.setAccessibilityLabel([item.name, detailLabel.stringValue].filter { !$0.isEmpty }.joined(separator: ", "))
+        icon.setAccessibilityElement(false)
         updateSelection()
     }
 
-    override var isSelected: Bool { didSet { updateSelection() } }
+    override var isSelected: Bool { didSet { updateSelection(); view.setAccessibilitySelected(isSelected) } }
 
     private func updateSelection() {
         view.layer?.backgroundColor = isSelected ? NSColor.selectedContentBackgroundColor.withAlphaComponent(0.85).cgColor : nil

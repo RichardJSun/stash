@@ -29,11 +29,9 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         let frame = NSRect(origin: origin, size: ShelfMetrics.collapsedSize)
         panel = ShelfPanel(contentRect: frame)
         host = ShelfHostView(frame: NSRect(origin: .zero, size: frame.size))
-        glass = NSGlassEffectView(frame: host.bounds)
+        glass = ShelfGlassView(frame: host.bounds)
         super.init()
 
-        // TODO(Q2): take the radius from the system's concentric corner metrics instead.
-        glass.cornerRadius = 28
         glass.autoresizingMask = [.width, .height]
         let hosting = NSHostingView(rootView: ShelfContentView(model: model))
         hosting.autoresizingMask = [.width, .height]

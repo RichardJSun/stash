@@ -22,3 +22,13 @@ public enum ShelfPalette {
     }
 }
 #endif
+
+#if canImport(AppKit)
+import Foundation
+
+/// Looks a UI string up in the app's string catalog (P5); the English text is the key and the fallback.
+/// Package code uses this for titles that come from cross-platform enums.
+public func localized(_ key: String) -> String {
+    Bundle.main.localizedString(forKey: key, value: key, table: nil)
+}
+#endif

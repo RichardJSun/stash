@@ -22,7 +22,7 @@ public enum CommandBar {
     public static func entries(for shelf: ShelfWindowController, runner: ActionRunner) -> [Entry] {
         let items = runner.targetItems(of: shelf)
         var entries = runner.available(for: items).filter { ![.shareMore, .shelfSettings].contains($0) }.map { id in
-            Entry(id: id.rawValue, title: id == .pinShelf && shelf.model.shelf.isPinned ? "Unpin Shelf" : id.title,
+            Entry(id: id.rawValue, title: id == .pinShelf && shelf.model.shelf.isPinned ? localized("Unpin Shelf") : id.localizedTitle,
                   symbol: id.symbol) { [weak shelf] in if let shelf { runner.run(id, on: shelf, items: items) } }
         }
         entries.append(Entry(id: ActionID.shelfSettings.rawValue, title: "Shelf Settings…", symbol: "slider.horizontal.3") { [weak shelf] in

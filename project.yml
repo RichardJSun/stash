@@ -1,6 +1,7 @@
 # XcodeGen spec (pinned: XcodeGen 2.49.0). `xcodegen generate` -> Stash.xcodeproj (git-ignored).
 name: Stash
 options:
+  developmentLanguage: en
   bundleIdPrefix: io.github.richardjsun
   deploymentTarget:
     macOS: "26.0"
@@ -23,6 +24,8 @@ targets:
     platform: macOS
     sources:
       - Apps/Stash/Sources
+      - Apps/Stash/Assets.xcassets
+      - Apps/Stash/Resources
       # Alfred workflow and Raycast script commands shipped inside the app (N7).
       - path: Integrations/External/Stash.alfredworkflow
         buildPhase: resources
@@ -52,6 +55,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
+        # English, German, Dutch, Simplified Chinese, Italian, Spanish (P5; Apps/Stash/Resources/Localizable.xcstrings)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, de, nl, zh-Hans, it, es]
         LSApplicationCategoryType: public.app-category.productivity
     # Not sandboxed (plan §7 D4): rename, Move to, folder monitoring and scripts need direct file access.
     entitlements:
@@ -61,6 +67,9 @@ targets:
       base:
         PRODUCT_NAME: Stash
         PRODUCT_BUNDLE_IDENTIFIER: io.github.richardjsun.stash
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         ENABLE_HARDENED_RUNTIME: NO
     scheme:
       testTargets: []

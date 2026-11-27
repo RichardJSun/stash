@@ -45,10 +45,10 @@ struct ShortcutRecorder: View {
 /// A section header with a coloured icon, like the sidebar.
 struct SectionHeader: View {
     let section: SettingsSection
-    let subtitle: String
+    let subtitle: LocalizedStringKey
     var body: some View {
         VStack(spacing: 6) {
-            Text(section.title).font(.title2.bold())
+            Text(LocalizedStringKey(section.title)).font(.title2.bold())
             Text(subtitle).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

@@ -30,6 +30,9 @@ public final class ShelfViewModel {
     public enum Mode: Sendable { case collapsed, detail, docked }
     public enum DetailLayout: String, Sendable { case grid, list }
 
+    /// The title shown on the shelf, in the user's language where it is a fixed phrase.
+    public var displayTitle: String { localized(shelf.title) }
+
     public var shelf: Shelf
     public var mode: Mode = .collapsed
     public var detailLayout: DetailLayout = .grid

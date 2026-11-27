@@ -50,7 +50,7 @@ struct SettingsRootView: View {
 
     private func row(_ s: SettingsSection) -> some View {
         Label {
-            Text(s.title)
+            Text(LocalizedStringKey(s.title))
         } icon: {
             Image(systemName: s.symbol)
                 .foregroundStyle(.white)
@@ -92,14 +92,14 @@ struct ActivationSettings: View {
                 Section {
                     Toggle("Drop to notch", isOn: $model.settings.dropToNotchEnabled)
                     Picker("Highlight", selection: $model.settings.notchHighlight) {
-                        ForEach(NotchHighlight.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(NotchHighlight.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                     }
                     .disabled(!model.settings.dropToNotchEnabled)
                 }
             }
             Section {
                 Picker("Default shelf location", selection: $model.settings.defaultLocation) {
-                    ForEach(ShelfLocation.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(ShelfLocation.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 LabeledContent("Keyboard shortcuts") { Button("Edit…") { showShortcuts = true } }
                 LabeledContent("Ignored applications") { Button("Edit…") { showIgnored = true } }
@@ -215,13 +215,13 @@ struct InteractionSettings: View {
                 LabeledContent("Customize Action Menu") { Button("Edit…") { showMenuEditor = true } }
                 LabeledContent("Custom scripts") { Button("Edit…") { showScripts = true } }
                 Picker("Show output of actions in", selection: $model.settings.outputDestination) {
-                    ForEach(OutputDestination.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(OutputDestination.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 Picker("Default sort order", selection: $model.settings.defaultSortOrder) {
-                    ForEach(ShelfSortOrder.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(ShelfSortOrder.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
                 Picker("Adding files behavior", selection: $model.settings.addingFilesBehavior) {
-                    ForEach(AddingFilesBehavior.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(AddingFilesBehavior.allCases, id: \.self) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
             }
             Section("Dragging Out") {
@@ -262,12 +262,12 @@ struct ActionMenuEditor: View {
                 .font(.callout).foregroundStyle(.secondary)
             List {
                 ForEach(ActionID.Category.allCases.filter { $0 != .shelf }, id: \.self) { category in
-                    Section(category.title) {
+                    Section(LocalizedStringKey(category.title)) {
                         ForEach(actions.filter { $0.category == category }, id: \.self) { id in
                             Picker(selection: placement(id)) {
                                 Text("Show in Main Menu").tag(true)
                                 Text("Show in All Actions").tag(false)
-                            } label: { Label(id.title, systemImage: id.symbol) }
+                            } label: { Label(LocalizedStringKey(id.title), systemImage: id.symbol) }
                         }
                     }
                 }
