@@ -82,14 +82,17 @@ extension SelfTest {
         await capture("61-dimmed-while-dragging-out")
         shelf.model.isDraggingOut = false
 
-        // D16 / Q4: every control has a label and a tooltip in the accessibility tree
-        let elements = AccessibilityWalk.elements(in: shelf.panel.contentView)
-        let buttons = elements.filter { $0.role == .button }
-        check("shelf buttons have labels", buttons.count >= 2 && buttons.allSatisfy { !($0.label ?? "").isEmpty },
-              buttons.map { "\($0.label ?? "nil")" }.joined(separator: ","))
-        check("shelf buttons have tooltips", buttons.allSatisfy { !($0.help ?? "").isEmpty },
-              buttons.map { "\($0.label ?? "?")=\($0.help ?? "nil")" }.joined(separator: ","))
-        check("shelf has a VoiceOver label", elements.contains { ($0.label ?? "").hasPrefix("Shelf") })
+        // D16 / Q4: what VoiceOver sees, read through the Accessibility API by the input driver
+        if let tree = await accessibilityTree("shelf-ax") {
+            let mine = tree.filter { $0.window.hasPrefix("Shelf") }
+            let buttons = mine.filter { $0.role == "AXButton" }
+            check("shelf buttons have labels", buttons.count >= 2 && buttons.allSatisfy { !$0.label.isEmpty },
+                  buttons.map(\.label).joined(separator: ","))
+            check("shelf buttons have tooltips", buttons.allSatisfy { !$0.help.isEmpty }, buttons.map { "\($0.label)=\($0.help)" }.joined(separator: ","))
+            check("shelf has a VoiceOver label", mine.contains { $0.label.hasPrefix("Shelf") }, mine.prefix(12).map { "\($0.role):\($0.label)" }.joined(separator: ","))
+        } else {
+            print("SELFTEST SKIP accessibility tree (no input driver)")
+        }
 
         // D17: low-disk warning when files are added
         let threshold = ShelfWindowController.lowDiskThreshold
@@ -220,7 +223,11 @@ extension SelfTest {
                 formShelf.panel.sendEvent(tab)
             }
             await pause(0.15)
-            if let r = formShelf.panel.firstResponder { responders.append(ObjectIdentifier(r)) }
+            // Text fields share one field editor; the field it edits is its delegate.
+            if let r = formShelf.panel.firstResponder {
+                let field = (r as? NSTextView)?.delegate.map { $0 as AnyObject } ?? r
+                responders.append(ObjectIdentifier(field))
+            }
         }
         check("Tab moves focus through form fields", Set(responders).count >= 2, "\(Set(responders).count) distinct responders")
         formShelf.dismissForm()
@@ -305,6 +312,10 @@ extension SelfTest {
         }
         await capture("66-above-open-panel")
         guard let panelIndex else { check("open panel shown", false, "no Open panel window found"); return }
+        let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+        if list.indices.contains(panelIndex) {
+            print("SELFTEST INFO open panel layer \(list[panelIndex][kCGWindowLayer as String] ?? "?"), shelf level \(shelf.panel.level.rawValue)")
+        }
         check("shelf stays above Open panels", (shelfIndex ?? .max) < panelIndex, "shelf \(shelfIndex.map(String.init) ?? "nil") panel \(panelIndex)")
         shelves.closeAll()
     }
@@ -385,12 +396,13 @@ extension SelfTest {
             String(decoding: $0.httpBody ?? Data(), as: UTF8.self).contains("friend@example.com")
         })
 
-        // I5 OneDrive: upload session, chunk, anonymous view link
+        // I5 OneDrive: small files go up in one PUT to the app folder, then an anonymous view link
         let (oneDriveLink, oneDriveRequests) = await run(.uploadOneDrive,
-            responses: [["uploadUrl": "https://upload.example.com/session1"], ["id": "item1", "parentReference": ["id": "parent1"]],
-                        ["link": ["webUrl": "https://1drv.ms/f/selftest"]]])
+            responses: [["id": "item1", "parentReference": ["id": "parent1"]], ["link": ["webUrl": "https://1drv.ms/f/selftest"]]])
         check("OneDrive upload copies the link", oneDriveLink == "https://1drv.ms/f/selftest", oneDriveLink ?? "nil")
-        check("OneDrive uses an upload session", oneDriveRequests.contains { $0.url?.absoluteString == "https://upload.example.com/session1" })
+        check("OneDrive uploads into the app folder", oneDriveRequests.first.map {
+            $0.httpMethod == "PUT" && ($0.url?.absoluteString.contains("/special/approot:/") ?? false)
+        } == true, oneDriveRequests.first?.url?.absoluteString ?? "nil")
 
         // I10: the S3 upload form remembers the last access setting
         _ = await run(.uploadStashS3, responses: [[:]], values: ["acl": .choice(S3Configuration.ACL.publicRead.rawValue)])
@@ -434,25 +446,20 @@ final class FakeDraggingInfo: NSObject, @MainActor NSDraggingInfo {
     func resetSpringLoading() {}
 }
 
-/// Walks a view's accessibility tree (what VoiceOver sees).
-@MainActor
-enum AccessibilityWalk {
-    struct Element { let role: NSAccessibility.Role?; let label: String?; let help: String? }
+/// One accessibility element of this app, as the input driver's `axdump` reports it.
+struct AXElement { let window: String; let role: String; let label: String; let help: String }
 
-    static func elements(in root: Any?) -> [Element] {
-        var out: [Element] = []
-        var queue: [Any] = root.map { [$0] } ?? []
-        var seen = 0
-        while !queue.isEmpty, seen < 2000 {
-            let node = queue.removeFirst()
-            seen += 1
-            guard let element = node as? NSAccessibilityProtocol else { continue }
-            if element.isAccessibilityElement() {
-                out.append(Element(role: element.accessibilityRole(), label: element.accessibilityLabel(), help: element.accessibilityHelp()))
-            }
-            queue.append(contentsOf: element.accessibilityChildren() ?? [])
+extension SelfTest {
+    /// Asks the input driver (which has Accessibility access, like VoiceOver) to dump this app's tree.
+    func accessibilityTree(_ name: String) async -> [AXElement]? {
+        guard inputDriver, let captureDir else { return nil }
+        let out = captureDir.appending(path: "\(name).ax.txt")
+        await drive(name, ["axdump \(ProcessInfo.processInfo.processIdentifier) \(out.path)"])
+        guard let text = try? String(contentsOf: out, encoding: .utf8) else { return nil }
+        return text.split(whereSeparator: \.isNewline).map { line in
+            let f = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) + ["", "", "", ""]
+            return AXElement(window: f[0], role: f[1], label: f[2], help: f[3])
         }
-        return out
     }
 }
 #endif

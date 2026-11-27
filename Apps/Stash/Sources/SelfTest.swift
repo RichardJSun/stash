@@ -215,9 +215,16 @@ final class SelfTest {
         check("copy out keeps item", shelf.model.shelf.items.count == before)
         shelf.dragOutEnded([], operation: [])
         check("cancelled drag keeps items", shelf.model.shelf.items.count == before)
+        // A real move leaves nothing at the original path; do what Finder would before reporting it.
+        let movedAway = try workDir.appending(path: "moved-away").creatingDirectory()
+        func finderMove(_ ids: [UUID]) {
+            for id in ids { if let item = shelf.model.item(id) { try? fm.moveItem(at: item.url, to: movedAway.appending(path: "\(UUID().uuidString)-\(item.name)")) } }
+        }
+        finderMove([notes.id])
         shelf.dragOutEnded([notes.id], operation: .move)
         check("move out removes item", shelf.model.shelf.items.count == before - 1)
         let rest = shelf.model.shelf.items.map(\.id)
+        finderMove(rest)
         shelf.dragOutEnded(rest, operation: .move)
         check("moving everything closes shelf", shelves.openShelfCount == 0)
 

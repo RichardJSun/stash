@@ -176,6 +176,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         let target = ShelfGeometry.dockedFrame(for: panel.frame, edge: edge, in: visible)
         setPanelFrame(target, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         host.toolTip = model.shelf.title
+        panel.title = "Shelf: \(model.displayTitle)"  // the window's name for VoiceOver (Q4)
     }
 
     public func undock() {

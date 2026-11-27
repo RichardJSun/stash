@@ -11,7 +11,9 @@
 //   flags LIST          held modifiers for following events: shift,option,command,control or none
 //   key CODE            key down + up (e.g. 53 = Esc)
 //   sleep MS
+//   axdump PID FILE     write PID's accessibility tree (window, role, label, help per line), as VoiceOver reads it
 import AppKit
+import ApplicationServices
 import CoreGraphics
 
 let height = CGDisplayBounds(CGMainDisplayID()).height
@@ -59,6 +61,34 @@ func setFlags(_ list: String) {
 
 extension CGEvent { func then(_ body: (CGEvent) -> Void) { body(self) } }
 
+func axString(_ element: AXUIElement, _ attribute: String) -> String {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success, let value else { return "" }
+    return (value as? String) ?? ""
+}
+
+func axDump(pid: pid_t, to path: String) {
+    let app = AXUIElementCreateApplication(pid)
+    var windows: CFTypeRef?
+    AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows)
+    var lines: [String] = []
+    func walk(_ element: AXUIElement, window: String, depth: Int) {
+        guard depth < 40, lines.count < 5000 else { return }
+        let role = axString(element, kAXRoleAttribute)
+        var label = axString(element, kAXDescriptionAttribute)
+        if label.isEmpty { label = axString(element, kAXTitleAttribute) }
+        if label.isEmpty, role == "AXStaticText" { label = axString(element, kAXValueAttribute) }
+        let help = axString(element, kAXHelpAttribute)
+        let clean = { (s: String) in s.replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ") }
+        lines.append([window, role, label, help].map(clean).joined(separator: "\t"))
+        var children: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children)
+        for child in (children as? [AXUIElement]) ?? [] { walk(child, window: window, depth: depth + 1) }
+    }
+    for window in (windows as? [AXUIElement]) ?? [] { walk(window, window: axString(window, kAXTitleAttribute), depth: 0) }
+    try? lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+}
+
 guard CommandLine.arguments.count > 1, let script = try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) else {
     FileHandle.standardError.write(Data("usage: drive <script-file>\n".utf8)); exit(2)
 }
@@ -93,6 +123,7 @@ for line in script.split(whereSeparator: \.isNewline) {
             usleep(40_000)
         }
     case "sleep" where n.count == 1: usleep(useconds_t(n[0] * 1000))
+    case "axdump" where parts.count == 3: axDump(pid: pid_t(parts[1]) ?? 0, to: parts[2])
     default: FileHandle.standardError.write(Data("drive: bad line '\(line)'\n".utf8))
     }
 }

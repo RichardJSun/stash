@@ -12,6 +12,9 @@ public final class ShelfPanel: NSPanel {
     var onKeyDown: ((NSEvent) -> Bool)?
     var onFlagsChanged: ((NSEvent) -> Void)?
 
+    /// D3: above other apps' Open/Save panels (modal-panel level), below menus and the menu bar.
+    public static let shelfLevel = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
+
     public init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -20,7 +23,7 @@ public final class ShelfPanel: NSPanel {
             defer: false
         )
         isFloatingPanel = true
-        level = .floating
+        level = Self.shelfLevel
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
         isMovableByWindowBackground = true
