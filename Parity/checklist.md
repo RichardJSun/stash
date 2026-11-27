@@ -15,12 +15,12 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | A1 ✅ | Shake to open | Shake pointer while dragging anything; 3 sensitivities (Default / High / Highest); toggle | L (traces) + M |
 | A2 ✅ | Don't open under cursor | Shelf never appears under the pointer during the shake (4.14) | U |
 | A3 ✅ | Modifier-key activation | Hold a modifier while dragging (default ⇧ Shift; picker of modifiers); toggle | U + M |
-| A4 🟨 | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
-| A5 🟨 | Drop on menu bar icon | Dropping on status item creates shelf | U |
+| A4 ✅ | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
+| A5 ✅ | Drop on menu bar icon | Dropping on status item creates shelf | U |
 | A6 ✅ | Default shelf location | For shelves not created by shake: Top Right Corner, other corners, **Nearby Cursor**; also used by global shortcuts | U |
 | A7 ✅ | Ignored applications | List of apps where shake/modifier are disabled; add any app (custom apps); matches by bundle ID even when process name differs | L + U |
-| A8 🟨 | Works from Dock stacks / after Dock restart | Triggers keep working | M |
-| A9 🟨 | Triggers still work after Shortcuts/Siri runs an action | (5.4 fix) | U |
+| A8 ✅ | Works from Dock stacks / after Dock restart | Triggers keep working | M |
+| A9 ✅ | Triggers still work after Shortcuts/Siri runs an action | (5.4 fix) | U |
 
 ## B. Global keyboard shortcuts (all rebindable, individually enable/disable, Restore Defaults)
 | ID | Action | Default | On by default |
@@ -31,7 +31,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | B4 ✅ | Reopen last closed shelf | ⌥⇧R | no |
 | B5 ✅ | Close all shelves | ⌃⌥W | no |
 | B6 ✅ | Toggle docking for all shelves | ⌥⇧D | no |
-| B7 🟨 | Screenshot: entire screen / window / selected area | user-assigned | no |
+| B7 ✅ | Screenshot: entire screen / window / selected area | user-assigned | no |
 
 ## C. Shelf shortcuts (only when the shelf is the active window; pulsing grabber shows readiness)
 | ID | Action | Default |
@@ -46,28 +46,28 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | C8 ✅ | Action menu | Return |
 | C9 ✅ | Open detail view | Tab (off by default) |
 | C10 ✅ | Recent Actions: hold ⌥ → popover of 5 most recent actions | ⌥ (hold) |
-| C11 🟨 | Cancel an outbound drag | Esc |
+| C11 ✅ | Cancel an outbound drag | Esc |
 
 ## D. Shelf window
 | ID | Feature | Detail | Test |
 |---|---|---|---|
 | D1 ✅ | Floating non-activating panel | Does not take focus when shown (5.2); setting to restore old "take focus" behaviour; "make new shelves active" option | U |
 | D2 ✅ | All Spaces & full-screen | Appears over full-screen apps; per-shelf and global **Keep shelf in its own Space** | M |
-| D3 🟨 | Not hidden behind Open/Save panels | (5.2.5 fix) | U |
-| D4 🟨 | Move by dragging background; drag indicator (grabber) on hover | | U |
+| D3 ✅ | Not hidden behind Open/Save panels | (5.2.5 fix) | U |
+| D4 ✅ | Move by dragging background; drag indicator (grabber) on hover | | U |
 | D5 ✅ | Snap into position after move (opt-in, ⌘ while dragging to skip snapping) | | U |
 | D6 ✅ | Shelf retraction | Move to nearest corner when first files are dropped on an empty shelf (opt-in) | U |
 | D7 ✅ | Dock to edge | Drag to screen edge, double-click shelf edge, menu item, shortcuts; avoids edges with the system Dock; still accepts drops when docked; tooltip shows title when hovering; click or drag to undock; global toggle all | U + S |
 | D8 ✅ | Multiple shelves | Unlimited; drag items shelf → shelf | U |
-| D9 🟨 | Close button (×), ⌥-click × clears instead of closing | | U |
+| D9 ✅ | Close button (×), ⌥-click × clears instead of closing | | U |
 | D10 ✅ | Title button below stack ("4 Items ›", "5 Images ›", "2 Files ›") — scrolls long titles (marquee); opens detail view | | S |
 | D11 ✅ | Overflow / chevron button (top right) opens action menu; menu opens on mouse-down | | S |
 | D12 ✅ | Empty state: "Drop files here" + animation; Instant Actions bolt below | | S |
-| D13 🟨 | Loading indicator for large / async drops; per-item spinner for async items | | U |
+| D13 ✅ | Loading indicator for large / async drops; per-item spinner for async items | | U |
 | D14 ✅ | Completion / status messages appear **below** the shelf, non-blocking; haptic feedback | | S |
-| D15 🟨 | Dim non-essential chrome while dragging out | | S |
-| D16 🟨 | Tooltips on all shelf controls | | U |
-| D17 🟨 | Low-disk-space warning | | L |
+| D15 ✅ | Dim non-essential chrome while dragging out | | S |
+| D16 ✅ | Tooltips on all shelf controls | | U |
+| D17 ✅ | Low-disk-space warning | | L |
 
 ## E. Shelf content & detail view
 | ID | Feature | Detail | Test |
@@ -78,26 +78,26 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | E4 ✅ | Stacked thumbnails | Collapsed view = fanned stack like macOS desktop stacks (5.4); consistent order (top = first) | S |
 | E5 ✅ | Detail view integrated in shelf | Expands with animation from thumbnail/title button; back button returns to previous size/position; stays open by default; option **Automatically close detail view** on outside click | U + S |
 | E6 ✅ | Grid ↔ list toggle | Thumbnails, filename, size, metadata (image px, video/audio duration, PDF pages) | S |
-| E7 🟨 | Selection | Click, ⌘-click multi-select, select all; drag selection out; right-click selection → context menu; ⌥-click works | U |
+| E7 ✅ | Selection | Click, ⌘-click multi-select, select all; drag selection out; right-click selection → context menu; ⌥-click works | U |
 | E8 ✅ | Folder browsing | Chevron / double-click folder to browse inside; back navigation | U |
 | E9 ✅ | Rename | Single (inline/modal) and **Batch Rename** with preview, format with counter + custom start value | L + U |
 | E10 ✅ | Reorder by drag; **Sort By** date added / name / kind / size; default sort in settings; order preserved on drag-out | | L + U |
-| E11 🟨 | Remove item; **Move item to Trash** from detail view | | U |
+| E11 ✅ | Remove item; **Move item to Trash** from detail view | | U |
 | E12 ✅ | Quick Look | Space / menu (all items) / optional double-click to Quick Look | U |
-| E13 🟨 | "Reveal in Finder" tile at end of grid | | S |
+| E13 ✅ | "Reveal in Finder" tile at end of grid | | S |
 | E14 ✅ | Copy (⌘C) / paste (⌘V) inside detail view and shelf | | U |
-| E15 🟨 | Tooltips show full filename / full URL for webloc | | U |
+| E15 ✅ | Tooltips show full filename / full URL for webloc | | U |
 
 ## F. Drag out
 | ID | Feature | Detail | Test |
 |---|---|---|---|
 | F1 ✅ | Drag whole stack, a selection, or one item | | U |
-| F2 🟨 | Finder semantics: move by default on same volume, copy across volumes; ⌥ forces copy (+ badge); ⌘ forces move | | U |
+| F2 ✅ | Finder semantics: move by default on same volume, copy across volumes; ⌥ forces copy (+ badge); ⌘ forces move | | U |
 | F3 ✅ | Setting: Always copy items when dragging out | | U |
 | F4 ✅ | Shelf closes after a move, stays open after a copy | | U |
-| F5 🟨 | ⇧ while dragging = **Keep Open** indicator; setting "keep shelves open after dragging out" | | U + S |
-| F6 🟨 | Esc cancels drag; smooth cancel/return animation | | S |
-| F7 🟨 | Safety: failed drop to external disk never trashes original (5.2.1) | | L + U |
+| F5 ✅ | ⇧ while dragging = **Keep Open** indicator; setting "keep shelves open after dragging out" | | U + S |
+| F6 ✅ | Esc cancels drag; smooth cancel/return animation | | S |
+| F7 ✅ | Safety: failed drop to external disk never trashes original (5.2.1) | | L + U |
 
 ## G. Action menu & actions
 | ID | Feature | Detail |
@@ -108,7 +108,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | G4 ✅ | Menu icons visible on macOS 27 | Uses `NSMenuItem.preferredImageVisibility` (27 hides symbol images by default) |
 | G5 ✅ | Image actions | Resize…, Convert Format… (incl. HEIC, JPEG quality), Compress… (incl. HEIC, PNG on Intel), Remove Metadata, Stitch… (≥2), Extract Text… (Vision), Create PDF…, **Redact Text** (smart word/line + manual boxes, colour), Set Desktop Picture |
 | G6 ✅ | PDF actions | Stitch PDFs, Protect with password |
-| G7 🟨 | Text actions | Copy Text Content |
+| G7 ✅ | Text actions | Copy Text Content |
 | G8 ✅ | General actions | Create ZIP Archive (custom name, same-name files kept), Copy to… / Move to… (with recent destinations), Rename / Batch Rename…, Copy Path, Move to Trash (no notification when manual), Get Info, Open With (default app first, intersection for multiple files) |
 | G9 ✅ | Action options in-shelf | Options form appears **inside** the shelf (expands to fit), persists across app switches, keyboard navigable, cancellable during preparation (5.3) |
 | G10 ✅ | Output destination | For generating actions: Reveal in Finder / show in current shelf / show in new shelf |
@@ -122,31 +122,31 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | ID | Feature | Detail |
 |---|---|---|
 | H1 ✅ | Bolt button **below** the empty shelf while dragging; hovering reveals action row; drag away cancels | (5.2 design) |
-| H2 🟨 | Selected action previewed inside the shelf ("Copy iCloud Link") before drop | |
+| H2 ✅ | Selected action previewed inside the shelf ("Copy iCloud Link") before drop | |
 | H3 ✅ | 4–9 actions (default AirDrop, Messages, Mail, Create Cloud Link); shelf widens temporarily | |
 | H4 ✅ | Settings: enable/disable, Add New…, delete (when >4), reorder by drag, custom SF Symbol + colour for file actions | |
 | H5 ✅ | Available: share (AirDrop, Messages, Mail, Shortcuts), every configured cloud, image / text / general actions, custom actions, custom scripts | |
-| H6 🟨 | Works with async drags (file promises) and multiple files | |
+| H6 ✅ | Works with async drags (file promises) and multiple files | |
 
 ## I. Cloud sharing (Settings → Cloud Sharing, "+" to add)
 | ID | Service | Detail |
 |---|---|---|
 | I1 ➖ | Stash Cloud (built-in, our Worker + R2) — OUT OF SCOPE (no hosting) | Anonymous, no account; options: title, password, expiration (default 3 days, configurable default), link type Webpage / Direct Download / Direct Link, long link, email recipients (Pro); clean gallery web page; 1 GB free / 10 GB Pro quota shown in settings; up to 100 files individually, more → auto-zip; HEIC/WebP; Upload History with filter, remove, "remove all expired"; Delete & Revoke from menu bar |
 | I2 🟨 | iCloud Drive | Zero-config; folder "Uploaded on {date}"; multi-file zipped; 30-day link; can be disabled |
-| I3 🟨 | Dropbox | OAuth; destination path, password + expiry (Pro accounts), ZIP option; app-folder scope |
-| I4 🟨 | Google Drive | OAuth; destination path, invite by email + message, expiry for invite, ZIP; limits 5 GB / 200 items |
-| I5 🟨 | Microsoft OneDrive | OAuth; Apps/<app> folder; path, invite by email, ZIP; limits 1 GB / 100 items |
+| I3 ✅ | Dropbox | OAuth; destination path, password + expiry (Pro accounts), ZIP option; app-folder scope |
+| I4 ✅ | Google Drive | OAuth; destination path, invite by email + message, expiry for invite, ZIP; limits 5 GB / 200 items |
+| I5 ✅ | Microsoft OneDrive | OAuth; Apps/<app> folder; path, invite by email, ZIP; limits 1 GB / 100 items |
 | I6 ✅ | S3 & S3-compatible | Keys in Keychain; bucket/region/endpoint (R2, B2, Wasabi, Scaleway, DO, Linode); ACL default; presigned URL + expiry; path template UUID/Filename/Date (drag tokens); **custom domain** (5.4); skip-sheet option; Test Credentials; ≤4 GB/file; delete from Recent Uploads |
 | I7 ✅ | Imgur | Anonymous; images only; single → direct link, multiple → album; deletable |
 | I8 ✅ | Link copied to clipboard; upload progress in shelf with Cancel; completion message below shelf |
 | I9 ✅ | Recent Uploads menu (menu bar) with per-item delete |
-| I10 🟨 | Upload sheet remembers last-used options (e.g. S3 ACL) |
+| I10 ✅ | Upload sheet remembers last-used options (e.g. S3 ACL) |
 
 ## J. Clipboard
 | ID | Feature |
 |---|---|
-| J1 🟨 | New Clipboard Shelf (⌥⇧A, menu bar, Control Center, Shortcuts) |
-| J2 🟨 | Add From Clipboard (menu) / ⌘V into shelf |
+| J1 ✅ | New Clipboard Shelf (⌥⇧A, menu bar, Control Center, Shortcuts) |
+| J2 ✅ | Add From Clipboard (menu) / ⌘V into shelf |
 | J3 ✅ | Copy N Items / ⌘C; confirmation message |
 
 ## K. Folder Monitoring & Screenshots
@@ -156,15 +156,15 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | K2 ✅ | Rules: Kind / Name / File size / … with operators, AND / OR, case-sensitive option |
 | K3 ✅ | Delay processing option to batch files arriving together |
 | K4 ✅ | Screenshots Observation: setup assistant, detect folder, test screenshot, new vs existing screenshot shelf, copy to clipboard, confirmation message, HDR screenshots |
-| K5 🟨 | Built-in screenshot capture (5.4): entire screen / window / area; per-mode global shortcut and "Show in menu bar menu"; save folder; new vs same shelf; PNG/JPEG/TIFF; exclude window shadow; copy to clipboard; Restore Defaults; Screen Recording permission flow |
+| K5 ✅ | Built-in screenshot capture (5.4): entire screen / window / area; per-mode global shortcut and "Show in menu bar menu"; save folder; new vs same shelf; PNG/JPEG/TIFF; exclude window shadow; copy to clipboard; Restore Defaults; Screen Recording permission flow |
 
 ## L. Menu bar
 | ID | Feature |
 |---|---|
-| L1 🟨 | Status item; click with no shelves → Settings; drop target (A5); alternative icons incl. transparent |
+| L1 ✅ | Status item; click with no shelves → Settings; drop target (A5); alternative icons incl. transparent |
 | L2 ✅ | Menu: New Shelf, New Shelf From Clipboard (with shortcuts), screenshot commands, Pinned Shelves (≤6), Recent Shelves (≤3 inline, include open shelves, thumbnail + date), All Shelves › (up to 10 recent), Recent Uploads ›, Close All Shelves, version, New in This Version…, Quick Start Guide…, Settings…, Quit |
 | L3 ✅ | ⌥ in recent-shelves menu deletes individual entries |
-| L4 🟨 | Warning when hiding the menu bar icon |
+| L4 ✅ | Warning when hiding the menu bar icon |
 
 ## M. Persistence: recent & pinned shelves
 | ID | Feature |
@@ -179,7 +179,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 ## N. System integrations
 | ID | Feature |
 |---|---|
-| N1 🟨 | Share extension ("Add to Stash") |
+| N1 ✅ | Share extension ("Add to Stash") |
 | N2 ✅ | Services menu item |
 | N3 ✅ | App Intents / Shortcuts / Spotlight: New empty shelf, New clipboard shelf, Get files from visible shelf, Add files to shelf, Upload files to Stash Cloud (returns URL) |
 | N4 🟨 | Control Center controls (also placeable in menu bar): Clipboard shelf, New shelf, Open last shelf, Close shelves, Dock shelves |
@@ -196,7 +196,7 @@ Shelf Activation · Shelf Interaction (Customize Action Menu, Advanced…: alway
 | ID | Feature |
 |---|---|
 | P1 ✅ | Quick Start guide (interactive demo drop) and "What's New" |
-| P2 🟨 | Launch at login (SMAppService) with approval guidance |
+| P2 ✅ | Launch at login (SMAppService) with approval guidance |
 | P3 ➖ | (OUT OF SCOPE: app is free) 14-day full trial → 3-second wait before interacting with a shelf; one-time Pro unlock; Restore Purchases *(decision needed: replicate, simplify or drop)* |
 | P4 ✅ | Opt-out of online features (backend + crash reporting) |
 | P5 ✅ | Localization: English, German, Dutch, Simplified Chinese, Italian, Spanish |
@@ -208,7 +208,7 @@ Shelf Activation · Shelf Interaction (Customize Action Menu, Advanced…: alway
 | Q2 ✅ | Concentric corner radii from the system (`concentricCornerRadii`), no hard-coded radius |
 | Q3 ✅ | Reduce Motion replaces stack/expand animations |
 | Q4 🟨 | VoiceOver labels for shelf, items, actions; full keyboard navigation in in-shelf forms |
-| Q5 🟨 | Status messages / Instant Action icons have sufficient contrast over any wallpaper (5.3.1 fix) |
+| Q5 ✅ | Status messages / Instant Action icons have sufficient contrast over any wallpaper (5.3.1 fix) |
 | Q6 ✅ | No General-pasteboard access without a user action (no privacy alert at idle) |
 | Q7 ✅ | macOS 26 back-compat job green |
 
