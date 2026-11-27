@@ -14,6 +14,7 @@ let package = Package(
     targets: [
         .target(name: "StashCore", path: "\(root)/Sources/StashCore"),
         .target(name: "DragDetection", dependencies: ["StashCore"], path: "\(root)/Sources/DragDetection"),
+        .target(name: "ActionsCore", dependencies: ["StashCore"], path: "\(root)/Sources/ActionsCore"),
         .target(name: "Preferences", dependencies: ["StashCore", "DragDetection"], path: "\(root)/Sources/Preferences"),
         .target(name: "DropIntake", dependencies: ["StashCore"], path: "\(root)/Sources/DropIntake"),
         .target(name: "ShelfUI", dependencies: ["StashCore"], path: "\(root)/Sources/ShelfUI"),
@@ -27,6 +28,7 @@ let package = Package(
             path: "Apps/Stash/Sources"
         ),
         .testTarget(name: "StashCoreTests", dependencies: ["StashCore"], path: "\(root)/Tests/StashCoreTests"),
+        .testTarget(name: "ActionsCoreTests", dependencies: ["ActionsCore"], path: "\(root)/Tests/ActionsCoreTests"),
         .testTarget(name: "PreferencesTests", dependencies: ["Preferences"], path: "\(root)/Tests/PreferencesTests"),
         .testTarget(name: "DragDetectionTests", dependencies: ["DragDetection"], path: "\(root)/Tests/DragDetectionTests"),
     ],

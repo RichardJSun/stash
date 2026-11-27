@@ -120,7 +120,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     }
 
     /// Called after the user finishes moving the shelf by its background.
-    func didFinishMoving(commandHeld: Bool) {
+    public func didFinishMoving(commandHeld: Bool) {
         guard let visible = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
         if model.mode == .docked {
             // Dragging a docked tab away from the edge undocks it.

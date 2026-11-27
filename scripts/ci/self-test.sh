@@ -5,7 +5,9 @@ set -uo pipefail
 APP=$1; OUT=$2; LABEL=${3:-}
 mkdir -p "$OUT"
 LOG="$OUT/selftest${LABEL:+-$LABEL}.log"
-"$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" > "$LOG" 2>&1 &
+# Run under lldb so a crash prints a full backtrace into the log.
+lldb --batch -o run -k "thread backtrace all" -k "quit 1" -- \
+  "$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" > "$LOG" 2>&1 &
 PID=$!
 deadline=$((SECONDS + 300))
 while kill -0 "$PID" 2>/dev/null; do
@@ -21,6 +23,6 @@ done
 wait "$PID"; STATUS=$?
 grep -E '^SELFTEST' "$LOG" || true
 if [ "$STATUS" -ne 0 ] || ! grep -q 'SELFTEST DONE failures=0' "$LOG"; then
-  echo "Self-test failed (exit $STATUS)"; tail -40 "$LOG"; exit 1
+  echo "Self-test failed (exit $STATUS)"; grep -vE '^SELFTEST' "$LOG" | tail -120; exit 1
 fi
 echo "Self-test passed"

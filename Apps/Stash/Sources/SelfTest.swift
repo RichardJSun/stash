@@ -3,6 +3,7 @@ import AppKit
 import DropIntake
 import Quartz
 import ShelfUI
+import Preferences
 import ShelfWindowing
 import StashCore
 
@@ -12,14 +13,15 @@ import StashCore
 /// go through the same `receive(_:at:)` path the drag destination uses.
 @MainActor
 final class SelfTest {
-    private let shelves: ShelfController
+    private let app: AppController
+    private var shelves: ShelfController { app.shelves }
     private var failures = 0
     private let fm = FileManager.default
     private let workDir: URL
     private let captureDir: URL?
 
-    init(shelves: ShelfController, captureDir: URL?) {
-        self.shelves = shelves
+    init(app: AppController, captureDir: URL?) {
+        self.app = app
         self.captureDir = captureDir
         workDir = fm.temporaryDirectory.appending(path: "stash-selftest-\(UUID().uuidString)", directoryHint: .isDirectory)
     }
@@ -65,12 +67,16 @@ final class SelfTest {
     }
 
     func run() async -> Int32 {
+        let savedSettings = app.settingsStore.settings
         do {
             try await scenarios()
+            shelves.closeAll()
+            try await triggersAndWindowing()
         } catch {
             check("fixtures", false, "\(error)")
         }
         shelves.closeAll()
+        app.settingsStore.settings = savedSettings
         try? fm.removeItem(at: workDir)
         print("SELFTEST DONE failures=\(failures)")
         return Int32(failures)
@@ -125,7 +131,9 @@ final class SelfTest {
         await capture("02-collapsed-stack")
 
         // Detail view (E5, E6, E10)
+        print("SELFTEST STEP opening detail view")
         shelf.showDetail(true)
+        print("SELFTEST STEP detail view opened")
         await pause(0.8)
         check("detail view expands", shelf.panel.frame.size == ShelfMetrics.detailSize, "\(shelf.panel.frame.size)")
         await capture("03-detail-grid")
@@ -194,6 +202,147 @@ final class SelfTest {
         check("clear keeps shelf open", one.model.shelf.items.isEmpty && one.panel.isVisible)
         shelves.closeAll()
         check("close all", shelves.openShelfCount == 0)
+    }
+
+    // MARK: Milestone 3: triggers, windowing, persistence
+
+    private func triggersAndWindowing() async throws {
+        let fixtures = try makeFixtures2()
+        guard let visible = NSScreen.main?.visibleFrame else { check("screen", false); return }
+        app.settingsStore.update {
+            $0 = StashSettings()
+            $0.defaultLocation = .topRight
+            $0.distinguishByColor = true
+        }
+        await pause(0.2)
+
+        // Default location (A6) and global shortcut handler (B1)
+        app.perform(.newShelf)
+        guard let first = shelves.openShelves.last else { check("new shelf via shortcut", false); return }
+        check("new shelf via shortcut", shelves.openShelfCount == 1)
+        check("default location top right", abs(first.panel.frame.maxX - (visible.maxX - 12)) < 2
+              && abs(first.panel.frame.maxY - (visible.maxY - 12)) < 2, "\(first.panel.frame) in \(visible)")
+
+        // Shake placement never covers the cursor (A2)
+        let cursor = NSPoint(x: visible.midX, y: visible.midY)
+        let shaken = shelves.showShelf(Shelf(), placement: .besideCursor(cursor))
+        check("shake shelf beside cursor", !shaken.panel.frame.contains(cursor))
+
+        // Colours (M6)
+        check("shelves get distinct colours", first.model.shelf.colorIndex != nil
+              && first.model.shelf.colorIndex != shaken.model.shelf.colorIndex)
+        shaken.setColor(9)
+        check("set colour", shaken.model.shelf.colorIndex == 9)
+        shaken.receive(pasteboard { $0.writeObjects([fixtures[0] as NSURL]) }, at: nil)
+        await pause(0.8)
+        await capture("10-two-coloured-shelves")
+
+        // Docking (D7) via shortcut, via toggle-all and by dragging past an edge
+        shaken.perform(.dockRight)
+        await pause(0.6)
+        check("dock right", shaken.isDocked && abs(shaken.panel.frame.maxX - visible.maxX) < 1
+              && shaken.panel.frame.width == ShelfGeometry.dockedSize.width, "\(shaken.panel.frame)")
+        await capture("11-docked-shelf")
+        shaken.undock()
+        await pause(0.6)
+        check("undock", !shaken.isDocked && shaken.panel.frame.size == ShelfMetrics.collapsedSize)
+        shelves.toggleDockingForAll()
+        await pause(0.6)
+        check("toggle docking docks all", shelves.openShelves.allSatisfy(\.isDocked))
+        shelves.toggleDockingForAll()
+        await pause(0.6)
+        check("toggle docking undocks all", shelves.openShelves.allSatisfy { !$0.isDocked })
+        var offEdge = shaken.panel.frame
+        offEdge.origin.x = visible.maxX - offEdge.width * 0.4
+        shaken.panel.setFrame(offEdge, display: true)
+        shaken.didFinishMoving(commandHeld: false)
+        await pause(0.6)
+        check("dragging past the edge docks", shaken.isDocked)
+        shaken.undock()
+        await pause(0.4)
+
+        // Snap into place (D5)
+        app.settingsStore.update { $0.snapIntoPlace = true }
+        var near = shaken.panel.frame
+        near.origin = NSPoint(x: visible.minX + 30, y: visible.midY)
+        shaken.panel.setFrame(near, display: true)
+        shaken.didFinishMoving(commandHeld: false)
+        await pause(0.5)
+        check("snap to edge", abs(shaken.panel.frame.minX - (visible.minX + 12)) < 1, "\(shaken.panel.frame)")
+        shaken.panel.setFrame(near, display: true)
+        shaken.didFinishMoving(commandHeld: true)
+        await pause(0.3)
+        check("⌘ skips snapping", abs(shaken.panel.frame.minX - near.minX) < 1)
+
+        // Retraction (D6)
+        app.settingsStore.update { $0.retractOnFirstDrop = true; $0.defaultLocation = .nearCursor }
+        let retracting = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: visible.midX + 150, y: visible.midY + 120)))
+        retracting.receive(pasteboard { $0.writeObjects([fixtures[1] as NSURL]) }, at: nil)
+        await pause(0.6)
+        check("retract to top-right corner", abs(retracting.panel.frame.maxX - (visible.maxX - 12)) < 2
+              && abs(retracting.panel.frame.maxY - (visible.maxY - 12)) < 2, "\(retracting.panel.frame)")
+
+        // Pinning and recent shelves (M1–M3) through the library
+        retracting.setName("Project Assets")
+        retracting.setPinned(true)
+        check("pinned shelf recorded", app.library.library.pinned.contains { $0.id == retracting.model.shelf.id })
+        let pinnedID = retracting.model.shelf.id
+        shelves.close(retracting)
+        check("closed pinned shelf kept", app.library.library.pinned.first?.shelf.customName == "Project Assets")
+        let recentID = shaken.model.shelf.id
+        shelves.close(shaken)
+        check("closed shelf is recent", app.library.library.recent.first?.id == recentID)
+        app.reopenLastShelf()
+        check("reopen last shelf", shelves.window(for: recentID)?.model.shelf.items.count == 1)
+        if let entry = app.library.library.pinned.first(where: { $0.id == pinnedID }) { app.reopen(entry.shelf) }
+        check("reopen pinned shelf", shelves.window(for: pinnedID)?.model.shelf.title == "Project Assets")
+
+        // Menu bar menu (L2)
+        let menu = NSMenu()
+        app.menuBar.menuNeedsUpdate(menu)
+        let titles = menu.items.map(\.title)
+        check("menu lists pinned and recent shelves",
+              titles.contains("Project Assets") && titles.contains("All Shelves") && titles.contains("New Shelf"), "\(titles)")
+        check("menu has ⌥ delete alternates", menu.items.contains { $0.isAlternate && $0.title.hasPrefix("Delete") })
+
+        // Shelf shortcuts (C) from settings
+        let target = shelves.window(for: recentID)!
+        target.perform(.openDetail)
+        await pause(0.5)
+        check("open detail shortcut", target.model.mode == .detail)
+        target.perform(.openDetail)
+        await pause(0.5)
+        let keyW = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: 0,
+                                    context: nil, characters: "w", charactersIgnoringModifiers: "w", isARepeat: false, keyCode: 13)!
+        check("⌘W closes the shelf", target.handleKey(keyW) && shelves.window(for: recentID) == nil)
+
+        // Select Shelf (B3)
+        let a = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: visible.midX - 150, y: visible.midY)))
+        _ = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: visible.midX + 150, y: visible.midY)))
+        shelves.beginShelfSelection()
+        await pause(0.5)
+        check("select shelf numbers shelves", shelves.openShelves.compactMap(\.model.selectionNumber).sorted() == Array(1...shelves.openShelfCount))
+        await capture("12-select-shelf")
+        let index = shelves.openShelves.firstIndex { $0 === a }! + 1
+        let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                   characters: "\(index)", charactersIgnoringModifiers: "\(index)", isARepeat: false, keyCode: 18)!
+        NSApp.keyWindow?.keyDown(with: key)
+        await pause(0.4)
+        check("number key focuses that shelf", a.panel.isKeyWindow && a.model.isActive, "key=\(String(describing: NSApp.keyWindow))")
+        await capture("13-active-shelf")
+
+        // open -a Stash -- files (N6)
+        shelves.closeAll()
+        app.openURLs([fixtures[0], fixtures[1]])
+        check("open URLs makes a shelf", shelves.openShelves.first?.model.shelf.items.count == 2)
+    }
+
+    func makeFixtures2() throws -> [URL] {
+        let dir = workDir.appending(path: "m3", directoryHint: .isDirectory)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let urls = [dir.appending(path: "report.pdf"), dir.appending(path: "draft.md")]
+        for url in urls { try "content".write(to: url, atomically: true, encoding: .utf8) }
+        return urls
     }
 }
 #endif

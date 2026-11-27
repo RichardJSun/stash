@@ -1,0 +1,181 @@
+#if canImport(AppKit)
+import AppKit
+import DragDetection
+import DropIntake
+import Preferences
+import ShelfUI
+import ShelfWindowing
+import StashCore
+
+/// Wires settings, triggers, shelves and persistence together. One per app.
+@MainActor
+final class AppController {
+    let settingsStore = SettingsStore()
+    let shelves = ShelfController()
+    let library = LibraryStore()
+    let dragMonitor = GlobalDragMonitor()
+    let clipboard = GeneralPasteboard()
+    private(set) var menuBar: MenuBarController!
+    private var notchWindows: [NotchDropWindow] = []
+    private var settingsObserver: Any?
+    private var screenObserver: Any?
+
+    var settings: StashSettings { settingsStore.settings }
+
+    func start() {
+        shelves.pasteboardReader = clipboard
+        shelves.referencedCacheURLs = { [weak self] in self?.library.referencedCacheURLs ?? [] }
+        shelves.onChange = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: false) } }
+        shelves.onClose = { [weak self] window in self?.library.update { $0.record(window.model.shelf, closed: true) } }
+        menuBar = MenuBarController(app: self)
+        library.onChange = { [weak self] in self?.menuBar.libraryDidChange() }
+
+        dragMonitor.onTrigger = { [weak self] point, _ in self?.dragTriggered(at: point) }
+        dragMonitor.onDragStateChange = { [weak self] dragging in self?.notchWindows.forEach { $0.setDragging(dragging) } }
+        dragMonitor.isSuppressed = { [weak self] in
+            // No new shelf while the pointer is over an existing one (it can take the drop).
+            let point = NSEvent.mouseLocation
+            return self?.shelves.openShelves.contains { $0.panel.isVisible && $0.panel.frame.insetBy(dx: -20, dy: -20).contains(point) } ?? false
+        }
+        dragMonitor.start()
+
+        settingsObserver = NotificationCenter.default.addObserver(forName: SettingsStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applySettings() }
+        }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            // Rebuild notch targets after displays change or the Mac wakes (5.2.5 fix).
+            MainActor.assumeIsolated { self?.rebuildNotchWindows() }
+        }
+        applySettings()
+    }
+
+    func applySettings() {
+        let s = settings
+        shelves.settings = s
+        var config = GlobalDragMonitor.Configuration()
+        config.shakeEnabled = s.shakeEnabled
+        config.sensitivity = s.shakeSensitivity
+        config.modifierEnabled = s.modifierActivationEnabled
+        config.modifier = s.activationModifier.modifiers
+        config.ignoredBundleIDs = Set(s.ignoredApplications)
+        dragMonitor.configuration = config
+        registerHotKeys()
+        rebuildNotchWindows()
+        menuBar.apply(settings: s)
+    }
+
+    // MARK: Global shortcuts (B1–B7)
+
+    private func registerHotKeys() {
+        let center = HotKeyCenter.shared
+        center.unregisterAll()
+        for (shortcut, binding) in settings.globalShortcuts where binding.enabled {
+            center.register(binding.combo) { [weak self] in self?.perform(shortcut) }
+        }
+    }
+
+    func perform(_ shortcut: GlobalShortcut) {
+        switch shortcut {
+        case .newShelf: newShelf()
+        case .newClipboardShelf: newClipboardShelf()
+        case .selectShelf: shelves.beginShelfSelection()
+        case .reopenLastShelf: reopenLastShelf()
+        case .closeAllShelves: shelves.closeAll()
+        case .toggleDocking: shelves.toggleDockingForAll()
+        case .captureScreen, .captureWindow, .captureArea: screenshotHandler?(shortcut)
+        }
+    }
+
+    /// Set by the Screenshots module (milestone 7).
+    var screenshotHandler: ((GlobalShortcut) -> Void)?
+
+    // MARK: Shelf creation
+
+    @discardableResult
+    func newShelf(_ shelf: Shelf = Shelf()) -> ShelfWindowController {
+        shelves.showShelf(shelf, placement: .defaultLocation)
+    }
+
+    /// B2 / J1: a new shelf with the clipboard's contents. This is an explicit user command, so
+    /// macOS may ask once whether Stash may read the clipboard.
+    func newClipboardShelf() {
+        let items = clipboard.readItems(reason: .userCommand)
+        let window = newShelf()
+        if items.isEmpty { window.model.flash("The clipboard is empty") } else { window.add(items, at: nil) }
+    }
+
+    func reopenLastShelf() {
+        let open = Set(shelves.openShelves.map(\.model.shelf.id))
+        guard let entry = library.library.lastClosed(excluding: open) else { return }
+        reopen(entry.shelf)
+    }
+
+    /// Reopens a recent or pinned shelf, or focuses it if it is already open (M1, M3).
+    func reopen(_ shelf: Shelf) {
+        if let open = shelves.window(for: shelf.id) {
+            shelves.focus(open)
+            return
+        }
+        var restored = shelf
+        restored.items.removeAll { !FileManager.default.fileExists(atPath: $0.url.path) }
+        guard !restored.items.isEmpty || restored.isPinned else {
+            library.update { $0.remove(shelf.id) }
+            return
+        }
+        shelves.showShelf(restored, placement: .defaultLocation)
+    }
+
+    private func dragTriggered(at point: NSPoint) {
+        shelves.showShelf(Shelf(), placement: .besideCursor(point))
+    }
+
+    // MARK: Notch (A4)
+
+    private func rebuildNotchWindows() {
+        notchWindows.forEach { $0.orderOut(nil) }
+        notchWindows = []
+        guard settings.dropToNotchEnabled else { return }
+        for screen in NSScreen.screens {
+            guard let window = NotchDropWindow(screen: screen) else { continue }
+            window.highlight = switch settings.notchHighlight {
+            case .whileDragging: .always
+            case .whenHovering: .hover
+            case .never: .never
+            }
+            window.onDrop = { [weak self] info, screen in self?.dropped(info, below: screen) ?? false }
+            notchWindows.append(window)
+        }
+    }
+
+    private func dropped(_ info: NSDraggingInfo, below screen: NSScreen) -> Bool {
+        guard let notch = NotchDropWindow.notchRect(on: screen) else { return false }
+        let point = NSPoint(x: notch.midX, y: notch.minY - ShelfMetrics.collapsedSize.height / 2 - 16)
+        let window = shelves.showShelf(Shelf(), placement: .centred(point))
+        return window.receiveDrop(info, at: nil)
+    }
+
+    /// A5: drop on the menu bar icon.
+    func droppedOnMenuBar(_ info: NSDraggingInfo, near point: NSPoint) -> Bool {
+        let window = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: point.x, y: point.y - 140)))
+        return window.receiveDrop(info, at: nil)
+    }
+}
+#endif
+
+#if canImport(AppKit)
+extension AppController {
+    /// Files passed on the command line or dropped on the app icon become a shelf (N6, N8).
+    func openURLs(_ urls: [URL]) {
+        let files = urls.filter(\.isFileURL).map(DropReaderBridge.fileItem(for:))
+        shelves.addFromIntegration(files)
+    }
+}
+
+/// Small indirection so the app target doesn't depend on DropIntake internals.
+@MainActor
+enum DropReaderBridge {
+    static func fileItem(for url: URL) -> ShelfItem { DropReader.fileItem(for: url) }
+}
+#endif
