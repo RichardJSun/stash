@@ -102,14 +102,19 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     /// Puts the keyboard in the form's first editable text field (Q4).
     @discardableResult
     public func focusFirstField() -> Bool {
-        guard model.activeForm != nil, let root = panel.contentView else { return false }
+        guard let field = firstFormField else { return false }
+        return panel.makeFirstResponder(field)
+    }
+
+    /// The form's first editable text field, and where it is on screen.
+    public var firstFormField: NSTextField? {
+        guard model.activeForm != nil, let root = panel.contentView else { return nil }
         func firstField(in view: NSView) -> NSTextField? {
             if let field = view as? NSTextField, field.isEditable, !field.isHidden { return field }
             for sub in view.subviews { if let f = firstField(in: sub) { return f } }
             return nil
         }
-        guard let field = firstField(in: root) else { return false }
-        return panel.makeFirstResponder(field)
+        return firstField(in: root)
     }
 
     public func setKeepInOwnSpace(_ value: Bool) {

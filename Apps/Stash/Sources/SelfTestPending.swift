@@ -236,6 +236,11 @@ extension SelfTest {
             }
         }
         print("SELFTEST INFO focus first field: \(formShelf.focusFirstField())")
+        // Like a person: click into the form first (keyboard focus follows the click), then Tab.
+        if inputDriver, let field = formShelf.firstFormField, let window = field.window {
+            let r = window.convertToScreen(field.convert(field.bounds, to: nil))
+            await drive("form-click", ["click \(Int(r.midX)) \(Int(r.midY))", "sleep 300"])
+        }
         noteResponder()
         print("SELFTEST INFO form focus: key=\(formShelf.panel.isKeyWindow) responder=\(formShelf.panel.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
         for i in 0..<3 {
