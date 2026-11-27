@@ -16,6 +16,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     var openSettings: (() -> Void)?
     var openQuickStart: (() -> Void)?
     var openWhatsNew: (() -> Void)?
+    /// "Recent Uploads" submenu (milestone 8).
+    var uploadsItem: (() -> NSMenuItem?)?
 
     init(app: AppController) {
         self.app = app
@@ -90,6 +92,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
             menu.addItem(all)
         }
 
+        if let uploads = uploadsItem?() {
+            menu.addItem(.separator())
+            menu.addItem(uploads)
+        }
         menu.addItem(.separator())
         let closeAll = add(menu, "Close All Shelves", binding: s.globalShortcuts[.closeAllShelves]) { [weak self] in
             self?.app.shelves.closeAll()

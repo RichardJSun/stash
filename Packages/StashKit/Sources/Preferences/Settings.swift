@@ -1,4 +1,5 @@
 import ActionsCore
+import CloudUpload
 import DragDetection
 import FolderWatch
 import Foundation
@@ -64,6 +65,9 @@ public struct StashSettings: Codable, Equatable, Sendable {
     public var watchedFolders: [WatchedFolder] = []
     public var screenshots = ScreenshotSettings()
 
+    // MARK: Cloud Sharing (I2–I10)
+    public var cloud = CloudSettings()
+
     // MARK: General
     public var showMenuBarIcon = true
     public var menuBarIcon: MenuBarIcon = .tray
@@ -108,6 +112,7 @@ public struct StashSettings: Codable, Equatable, Sendable {
         read("customScripts", into: &customScripts)
         read("watchedFolders", into: &watchedFolders)
         read("screenshots", into: &screenshots)
+        read("cloud", into: &cloud)
         read("showMenuBarIcon", into: &showMenuBarIcon)
         read("menuBarIcon", into: &menuBarIcon)
         read("onlineFeaturesEnabled", into: &onlineFeaturesEnabled)

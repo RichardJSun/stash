@@ -2,6 +2,7 @@
 import Actions
 import ActionsCore
 import AppKit
+import CloudSharing
 import DragDetection
 import DropIntake
 import Preferences
@@ -21,6 +22,7 @@ final class AppController {
     private(set) lazy var actions = ActionRunner(settingsStore: settingsStore)
     private(set) lazy var instantActions = InstantActionsController(runner: actions)
     private(set) lazy var monitoring = MonitoringController(app: self)
+    private(set) lazy var cloud = CloudCoordinator(settingsStore: settingsStore)
     private var notchWindows: [NotchDropWindow] = []
     private var settingsObserver: Any?
     private var screenObserver: Any?
@@ -51,6 +53,9 @@ final class AppController {
             }
         }
         menuBar.extraSections.append { [unowned self] menu in monitoring.menuSection(menu) }
+        actions.cloudHandler = { [unowned self] id, shelf, items in cloud.upload(id, shelf: shelf, items: items) }
+        actions.isCloudConfigured = { [unowned self] id in cloud.isConfigured(id) }
+        menuBar.uploadsItem = { [unowned self] in cloud.recentUploadsMenuItem() }
         library.onChange = { [weak self] in
             guard let self else { return }
             menuBar.libraryDidChange()

@@ -23,16 +23,17 @@ targets:
     platform: macOS
     sources:
       - Apps/Stash/Sources
+      # Alfred workflow and Raycast script commands shipped inside the app (N7).
+      - path: Integrations/External/Stash.alfredworkflow
+        buildPhase: resources
+      - path: Integrations/External/Raycast
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: StashKit
         product: StashKit
       - target: StashShare
       - target: StashWidgets
-    resources:
-      - path: Integrations/External/Stash.alfredworkflow
-        optional: true
-      - path: Integrations/External/Raycast
-        type: folder
     info:
       path: Apps/Stash/Info.plist
       properties:

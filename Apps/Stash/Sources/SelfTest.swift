@@ -2,6 +2,8 @@
 import Actions
 import ActionsCore
 import AppKit
+import CloudSharing
+import CloudUpload
 import DropIntake
 import FolderWatch
 import PDFKit
@@ -84,6 +86,8 @@ final class SelfTest {
             try await integrationScenarios()
             shelves.closeAll()
             try await monitoringScenarios()
+            shelves.closeAll()
+            try await cloudScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -146,7 +150,8 @@ final class SelfTest {
         print("SELFTEST STEP opening detail view")
         shelf.showDetail(true)
         print("SELFTEST STEP detail view opened")
-        await pause(0.8)
+        try await waitFor("detail size", timeout: 3) { shelf.panel.frame.size == ShelfMetrics.detailSize }
+        await pause(0.5)
         check("detail view expands", shelf.panel.frame.size == ShelfMetrics.detailSize, "\(shelf.panel.frame.size)")
         await capture("03-detail-grid")
         shelf.model.sort(by: .name)
@@ -664,6 +669,70 @@ final class SelfTest {
         check("system screenshot folder resolves", fm.fileExists(atPath: FolderMonitor.systemScreenshotFolder.path))
     }
 
+    // MARK: Milestone 8: cloud sharing (mock network; bring-your-own storage)
+
+    private func cloudScenarios() async throws {
+        let mock = SelfTestTransport()
+        app.cloud.transport = mock
+        app.settingsStore.update {
+            $0 = StashSettings()
+            $0.cloud.enabled = [.s3, .imgur]
+            $0.cloud.s3.provider = .compatible
+            $0.cloud.s3.endpoint = "https://account.r2.cloudflarestorage.com/stash-bucket"
+            $0.cloud.s3.customDomain = "files.example.com"
+            $0.cloud.s3.accessKeyID = "AKIDSELFTEST"
+            $0.cloud.s3.skipSheet = true
+            $0.cloud.imgurClientID = "selftest-client"
+        }
+        let savedSecret = Keychain.get("s3.secret")
+        Keychain.set("selftest-secret", for: "s3.secret")
+        defer { if let savedSecret { Keychain.set(savedSecret, for: "s3.secret") } else { Keychain.delete("s3.secret") } }
+
+        let dir = try workDir.appending(path: "m8", directoryHint: .isDirectory).creatingDirectory()
+        let a = dir.appending(path: "a.png"), b = dir.appending(path: "b.png")
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        for url in [a, b] { try rep.representation(using: .png, properties: [:])!.write(to: url) }
+        let shelf = shelves.showShelf(Shelf(), placement: .defaultLocation)
+        shelf.receive(pasteboard { $0.writeObjects([a, b] as [NSURL]) }, at: nil)
+
+        // Only configured services appear (I-series) and the menu offers them.
+        check("configured cloud services offered", app.cloud.isConfigured(.uploadStashS3) && app.cloud.isConfigured(.uploadImgur)
+              && !app.cloud.isConfigured(.uploadDropbox))
+        let titles = ActionMenu.build(for: shelf, runner: app.actions).items.map(\.title)
+        check("cloud actions in shelf menu", titles.contains("Copy S3 Link…") && titles.contains("Copy Imgur Link") && !titles.contains("Copy Dropbox Link…"), "\(titles)")
+
+        // S3 / R2 upload: several files are zipped, link uses the custom domain and is copied (I6, I8).
+        app.actions.run(.uploadStashS3, on: shelf)
+        try await waitFor("S3 upload") { app.settingsStore.settings.cloud.history.records.count == 1 }
+        let put = mock.requests.first
+        check("S3 PUT is signed", put?.httpMethod == "PUT" && put?.value(forHTTPHeaderField: "Authorization")?.hasPrefix("AWS4-HMAC-SHA256") == true
+              && put?.url?.absoluteString.hasPrefix("https://account.r2.cloudflarestorage.com/stash-bucket/Stash/") == true, "\(String(describing: put?.url))")
+        check("multiple files zipped for S3", put?.url?.lastPathComponent == "Archive.zip")
+        let link = NSPasteboard.general.string(forType: .string) ?? ""
+        check("custom-domain link copied", link.hasPrefix("https://files.example.com/Stash/") && link.hasSuffix("/Archive.zip"), link)
+        await capture("50-upload-link-copied")
+
+        // Imgur: several images become an album (I7).
+        mock.responses = [
+            ["data": ["deletehash": "h1", "link": "https://i.imgur.com/1.png"]],
+            ["data": ["deletehash": "h2", "link": "https://i.imgur.com/2.png"]],
+            ["data": ["id": "ALBUM", "deletehash": "albumhash"]],
+        ]
+        app.actions.run(.uploadImgur, on: shelf)
+        try await waitFor("Imgur upload") { app.settingsStore.settings.cloud.history.records.count == 2 }
+        check("Imgur album link", app.settingsStore.settings.cloud.history.records.first?.link.absoluteString == "https://imgur.com/a/ALBUM")
+
+        // Recent Uploads menu and Delete & Revoke (I9).
+        check("recent uploads menu", app.cloud.recentUploadsMenuItem()?.submenu?.items.count ?? 0 >= 3)
+        let s3Record = app.settingsStore.settings.cloud.history.records.last!
+        let before = mock.requests.count
+        try await app.cloud.delete(s3Record)
+        check("delete revokes S3 object", mock.requests.count == before + 1 && mock.requests.last?.httpMethod == "DELETE")
+        check("deleted record removed", app.settingsStore.settings.cloud.history.records.count == 1)
+        app.cloud.transport = URLSessionTransport()
+    }
+
     func waitFor(_ what: String, timeout: Double = 15, _ condition: () -> Bool) async throws {
         let start = Date()
         while !condition() {
@@ -687,6 +756,29 @@ extension URL {
     func creatingDirectory() throws -> URL {
         try FileManager.default.createDirectory(at: self, withIntermediateDirectories: true)
         return self
+    }
+}
+#endif
+
+#if canImport(AppKit)
+/// Answers every request with 200 and the next canned JSON body.
+final class SelfTestTransport: HTTPTransport, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _requests: [URLRequest] = []
+    private var _responses: [[String: Any]] = []
+    var requests: [URLRequest] { lock.withLock { _requests } }
+    var responses: [[String: Any]] {
+        get { lock.withLock { _responses } }
+        set { lock.withLock { _responses = newValue } }
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let body: [String: Any] = lock.withLock {
+            _requests.append(request)
+            return _responses.isEmpty ? [:] : _responses.removeFirst()
+        }
+        let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        return (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }
 #endif
