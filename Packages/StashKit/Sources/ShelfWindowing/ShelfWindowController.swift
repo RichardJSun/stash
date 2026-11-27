@@ -102,19 +102,35 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     /// Puts the keyboard in the form's first editable text field (Q4).
     @discardableResult
     public func focusFirstField() -> Bool {
-        guard let field = firstFormField else { return false }
+        let fields = formFields
+        linkKeyViews(fields)
+        guard let field = fields.first else { return false }
         return panel.makeFirstResponder(field)
     }
 
-    /// The form's first editable text field, and where it is on screen.
-    public var firstFormField: NSTextField? {
-        guard model.activeForm != nil, let root = panel.contentView else { return nil }
-        func firstField(in view: NSView) -> NSTextField? {
-            if let field = view as? NSTextField, field.isEditable, !field.isHidden { return field }
-            for sub in view.subviews { if let f = firstField(in: sub) { return f } }
-            return nil
+    /// The form's first editable text field.
+    public var firstFormField: NSTextField? { formFields.first }
+
+    /// The form's editable text fields in reading order (top to bottom, then left to right).
+    var formFields: [NSTextField] {
+        guard model.activeForm != nil, let root = panel.contentView else { return [] }
+        var fields: [NSTextField] = []
+        func collect(_ view: NSView) {
+            if let field = view as? NSTextField, field.isEditable, !field.isHiddenOrHasHiddenAncestor { fields.append(field) }
+            view.subviews.forEach(collect)
         }
-        return firstField(in: root)
+        collect(root)
+        func origin(_ f: NSTextField) -> NSPoint { f.convert(NSPoint(x: 0, y: f.bounds.maxY), to: nil) }
+        return fields.sorted { a, b in
+            let pa = origin(a), pb = origin(b)
+            return abs(pa.y - pb.y) > 4 ? pa.y > pb.y : pa.x < pb.x
+        }
+    }
+
+    /// SwiftUI's fields in a panel aren't in a key-view loop, so Tab and ⇧Tab would go nowhere (Q4).
+    private func linkKeyViews(_ fields: [NSTextField]) {
+        guard fields.count > 1 else { return }
+        for (i, field) in fields.enumerated() { field.nextKeyView = fields[(i + 1) % fields.count] }
     }
 
     public func setKeepInOwnSpace(_ value: Bool) {
