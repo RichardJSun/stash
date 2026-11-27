@@ -6,7 +6,7 @@ APP=$1; OUT=$2; LABEL=${3:-}
 mkdir -p "$OUT"
 LOG="$OUT/selftest${LABEL:+-$LABEL}.log"
 # Run under lldb so a crash prints a full backtrace into the log.
-lldb --batch -o run -k "thread backtrace all" -k "quit 1" -- \
+STASH_DEBUG_FRAMES=1 lldb --batch -o run -k "thread backtrace all" -k "quit 1" -- \
   "$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" > "$LOG" 2>&1 &
 PID=$!
 deadline=$((SECONDS + 300))
@@ -21,8 +21,10 @@ while kill -0 "$PID" 2>/dev/null; do
   sleep 0.2
 done
 wait "$PID"; STATUS=$?
-grep -E '^SELFTEST' "$LOG" || true
+grep -E '^(SELFTEST|FRAME)' "$LOG" | head -400 || true
 if [ "$STATUS" -ne 0 ] || ! grep -q 'SELFTEST DONE failures=0' "$LOG"; then
-  echo "Self-test failed (exit $STATUS)"; grep -vE '^SELFTEST' "$LOG" | tail -120; exit 1
+  echo "Self-test failed (exit $STATUS)"
+  grep -E 'Exception|Assertion failure|Fatal error|could not|stop reason' "$LOG" | head -20 || true
+  grep -vE '^SELFTEST' "$LOG" | grep -vE '\[General\] [0-9]' | tail -80; exit 1
 fi
 echo "Self-test passed"

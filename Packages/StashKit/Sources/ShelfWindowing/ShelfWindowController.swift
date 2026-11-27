@@ -236,18 +236,36 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     /// (detail header, forms), SwiftUI must insert its AppKit-backed controls in a normal layout
     /// pass first. Inserting them inside the window's frame-change layout throws on macOS 27.
     func setPanelFrame(_ frame: NSRect, display: Bool, animate: Bool) {
+        if pendingFrame != nil { Self.debug("frame change superseded") }
         pendingFrame?.cancel()
+        Self.debug("frame request \(frame) from \(panel.frame)")
         pendingFrame = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(40))
             guard let self, !Task.isCancelled else { return }
+            self.pendingFrame = nil
             self.adjustingFrame = true
             self.panel.setFrame(frame, display: display, animate: animate)
             self.adjustingFrame = false
+            Self.debug("frame applied \(frame) -> \(self.panel.frame)")
         }
+    }
+
+    /// Frame diagnostics for the self-test (STASH_DEBUG_FRAMES=1).
+    static let debugFrames = ProcessInfo.processInfo.environment["STASH_DEBUG_FRAMES"] == "1"
+    static func debug(_ message: @autoclosure () -> String) {
+        if debugFrames { print("FRAME \(message())") }
+    }
+
+    /// Moves the shelf as if Stash did it (tests, restored positions): no dock/snap handling.
+    public func move(to frame: NSRect) {
+        adjustingFrame = true
+        panel.setFrame(frame, display: true)
+        adjustingFrame = false
     }
 
     public func windowDidMove(_ notification: Notification) {
         guard !adjustingFrame else { return }
+        Self.debug("user move to \(panel.frame)")
         // The user is dragging the shelf: act once the mouse is released (dock, snap, D5, D7).
         moveCheck?.cancel()
         moveCheck = Task { @MainActor [weak self] in
@@ -257,6 +275,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
             }
             try? await Task.sleep(for: .milliseconds(30))
             guard !Task.isCancelled else { return }
+            Self.debug("move finished at \(self?.panel.frame ?? .zero)")
             self?.didFinishMoving(commandHeld: NSEvent.modifierFlags.contains(.command))
         }
     }

@@ -17,6 +17,8 @@ extension AppController {
         case .toggleDocking: shelves.toggleDockingForAll()
         case .selectShelf: shelves.beginShelfSelection()
         case .add(let files): openURLs(files)
+        case .addText(let text): if let item = try? DropReader.writeText(text) { shelves.addFromIntegration([item]) }
+        case .addLink(let link, let title): if let item = try? DropReader.writeWebloc(link, title: title) { shelves.addFromIntegration([item]) }
         case .openShelf(let id):
             if let entry = library.library.entries.first(where: { $0.id == id }) { reopen(entry.shelf) }
             else if let open = shelves.window(for: id) { shelves.focus(open) }

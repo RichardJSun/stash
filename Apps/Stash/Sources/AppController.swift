@@ -20,6 +20,7 @@ final class AppController {
     private(set) var menuBar: MenuBarController!
     private(set) lazy var actions = ActionRunner(settingsStore: settingsStore)
     private(set) lazy var instantActions = InstantActionsController(runner: actions)
+    private(set) lazy var monitoring = MonitoringController(app: self)
     private var notchWindows: [NotchDropWindow] = []
     private var settingsObserver: Any?
     private var screenObserver: Any?
@@ -41,6 +42,15 @@ final class AppController {
         actions.openSettings = { [weak self] _ in self?.menuBar.openSettings?() }
         actions.extraActions = { [unowned self] items in userActions(for: items) }
         instantActions.shelves = { [unowned self] in shelves.openShelves }
+        screenshotHandler = { [unowned self] shortcut in
+            switch shortcut {
+            case .captureScreen: monitoring.capture(.screen)
+            case .captureWindow: monitoring.capture(.window)
+            case .captureArea: monitoring.capture(.area)
+            default: break
+            }
+        }
+        menuBar.extraSections.append { [unowned self] menu in monitoring.menuSection(menu) }
         library.onChange = { [weak self] in
             guard let self else { return }
             menuBar.libraryDidChange()
@@ -87,6 +97,7 @@ final class AppController {
         dragMonitor.configuration = config
         registerHotKeys()
         rebuildNotchWindows()
+        monitoring.apply(s)
         menuBar.apply(settings: s)
     }
 
@@ -95,7 +106,9 @@ final class AppController {
     private func registerHotKeys() {
         let center = HotKeyCenter.shared
         center.unregisterAll()
+        let captureShortcuts: Set<GlobalShortcut> = [.captureScreen, .captureWindow, .captureArea]
         for (shortcut, binding) in settings.globalShortcuts where binding.enabled {
+            if captureShortcuts.contains(shortcut), !settings.screenshots.enabled { continue }
             center.register(binding.combo) { [weak self] in self?.perform(shortcut) }
         }
     }

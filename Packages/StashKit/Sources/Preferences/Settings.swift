@@ -1,5 +1,6 @@
 import ActionsCore
 import DragDetection
+import FolderWatch
 import Foundation
 import StashCore
 
@@ -59,6 +60,10 @@ public struct StashSettings: Codable, Equatable, Sendable {
     public var customActions: [CustomAction] = []
     public var customScripts: [CustomScript] = []
 
+    // MARK: Folder Monitoring and Screenshots (K1–K5)
+    public var watchedFolders: [WatchedFolder] = []
+    public var screenshots = ScreenshotSettings()
+
     // MARK: General
     public var showMenuBarIcon = true
     public var menuBarIcon: MenuBarIcon = .tray
@@ -101,6 +106,8 @@ public struct StashSettings: Codable, Equatable, Sendable {
         read("instantActions", into: &instantActions)
         read("customActions", into: &customActions)
         read("customScripts", into: &customScripts)
+        read("watchedFolders", into: &watchedFolders)
+        read("screenshots", into: &screenshots)
         read("showMenuBarIcon", into: &showMenuBarIcon)
         read("menuBarIcon", into: &menuBarIcon)
         read("onlineFeaturesEnabled", into: &onlineFeaturesEnabled)

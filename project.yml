@@ -26,10 +26,28 @@ targets:
     dependencies:
       - package: StashKit
         product: StashKit
+      - target: StashShare
+      - target: StashWidgets
+    resources:
+      - path: Integrations/External/Stash.alfredworkflow
+        optional: true
+      - path: Integrations/External/Raycast
+        type: folder
     info:
       path: Apps/Stash/Info.plist
       properties:
         CFBundleDisplayName: Stash
+        # stash:// commands for the Share extension, controls, widgets, Alfred and Raycast (N1, N4, N5, N7)
+        CFBundleURLTypes:
+          - CFBundleURLName: io.github.richardjsun.stash
+            CFBundleURLSchemes: [stash]
+        # "Add to Stash" in every app's Services menu (N2)
+        NSServices:
+          - NSMenuItem: {default: Add to Stash}
+            NSMessage: addToStash
+            NSPortName: Stash
+            NSSendTypes: [public.file-url, NSFilenamesPboardType, public.utf8-plain-text, public.url]
+            NSRequiredContext: {}
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
@@ -45,3 +63,51 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
     scheme:
       testTargets: []
+
+  # Share menu: "Add to Stash" (N1). Sandboxed; hands items to the app with stash:// URLs.
+  StashShare:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Extensions/ShareExtension
+    info:
+      path: Extensions/ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Add to Stash
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: TRUEPREDICATE
+    entitlements:
+      path: Config/Entitlements/ShareExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.richardjsun.stash.share
+        SKIP_INSTALL: YES
+
+  # Recent Shelves desktop widget (N5) and Control Center controls (N4).
+  StashWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Extensions/Widgets
+    info:
+      path: Extensions/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Stash Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Config/Entitlements/Widgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [group.io.github.richardjsun.stash]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.richardjsun.stash.widgets
+        SKIP_INSTALL: YES
+

@@ -10,6 +10,9 @@ public enum StashURL: Equatable, Sendable {
     case toggleDocking
     case selectShelf
     case add([URL])
+    /// Text and links shared from sandboxed extensions, which can't write into Stash's cache.
+    case addText(String)
+    case addLink(URL, title: String?)
     case openShelf(UUID)
     case settings(section: String?)
 
@@ -31,6 +34,13 @@ public enum StashURL: Equatable, Sendable {
                 .map { URL(fileURLWithPath: $0) }
             guard !files.isEmpty else { return nil }
             self = .add(files)
+        case "add-text":
+            guard let text = items.first(where: { $0.name == "text" })?.value, !text.isEmpty else { return nil }
+            self = .addText(text)
+        case "add-link":
+            guard let raw = items.first(where: { $0.name == "url" })?.value, let link = URL(string: raw),
+                  ["http", "https"].contains(link.scheme?.lowercased() ?? "") else { return nil }
+            self = .addLink(link, title: items.first { $0.name == "title" }?.value)
         case "open-shelf":
             guard let id = items.first(where: { $0.name == "id" })?.value.flatMap(UUID.init(uuidString:)) else { return nil }
             self = .openShelf(id)
@@ -52,6 +62,12 @@ public enum StashURL: Equatable, Sendable {
         case .add(let files):
             c.host = "add"
             c.queryItems = files.map { URLQueryItem(name: "file", value: $0.path) }
+        case .addText(let text):
+            c.host = "add-text"
+            c.queryItems = [URLQueryItem(name: "text", value: text)]
+        case .addLink(let link, let title):
+            c.host = "add-link"
+            c.queryItems = [URLQueryItem(name: "url", value: link.absoluteString)] + (title.map { [URLQueryItem(name: "title", value: $0)] } ?? [])
         case .openShelf(let id):
             c.host = "open-shelf"
             c.queryItems = [URLQueryItem(name: "id", value: id.uuidString)]

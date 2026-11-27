@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key><string>io.github.richardjsun.stash.alfred</string>
+	<key>name</key><string>Stash</string>
+	<key>description</key><string>Send files to a Stash shelf, or open a new shelf.</string>
+	<key>createdby</key><string>Stash</string>
+	<key>connections</key>
+	<dict>
+		<key>A1</key><array><dict><key>destinationuid</key><string>S1</string></dict></array>
+		<key>K1</key><array><dict><key>destinationuid</key><string>S2</string></dict></array>
+	</dict>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>type</key><string>alfred.workflow.trigger.action</string>
+			<key>uid</key><string>A1</string>
+			<key>version</key><integer>1</integer>
+			<key>config</key><dict>
+				<key>acceptsmulti</key><integer>1</integer>
+				<key>filetypes</key><array/>
+				<key>name</key><string>Add to Stash</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>type</key><string>alfred.workflow.action.script</string>
+			<key>uid</key><string>S1</string>
+			<key>version</key><integer>2</integer>
+			<key>config</key><dict>
+				<key>type</key><integer>11</integer>
+				<key>scriptargtype</key><integer>1</integer>
+				<key>script</key><string>open -a Stash -- "$@"</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>type</key><string>alfred.workflow.input.keyword</string>
+			<key>uid</key><string>K1</string>
+			<key>version</key><integer>1</integer>
+			<key>config</key><dict>
+				<key>keyword</key><string>shelf</string>
+				<key>text</key><string>New Stash Shelf</string>
+				<key>withspace</key><false/>
+				<key>argumenttype</key><integer>2</integer>
+			</dict>
+		</dict>
+		<dict>
+			<key>type</key><string>alfred.workflow.action.openurl</string>
+			<key>uid</key><string>S2</string>
+			<key>version</key><integer>1</integer>
+			<key>config</key><dict><key>url</key><string>stash://new-shelf</string></dict>
+		</dict>
+	</array>
+</dict>
+</plist>

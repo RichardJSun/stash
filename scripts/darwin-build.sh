@@ -42,6 +42,15 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSUIElement</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>io.github.richardjsun.stash</string>
+    <key>CFBundleURLSchemes</key><array><string>stash</string></array></dict></array>
+  <key>NSServices</key><array><dict>
+    <key>NSMenuItem</key><dict><key>default</key><string>Add to Stash</string></dict>
+    <key>NSMessage</key><string>addToStash</string><key>NSPortName</key><string>Stash</string>
+    <key>NSSendTypes</key><array><string>public.file-url</string><string>NSFilenamesPboardType</string>
+      <string>public.utf8-plain-text</string><string>public.url</string></array>
+    <key>NSRequiredContext</key><dict/></dict></array>
 </dict></plist>
 PLIST
 rcodesign sign --entitlements-xml-file "$ROOT/Config/Entitlements/App.entitlements" "$APP" >/dev/null

@@ -8,7 +8,7 @@ let package = Package(
     name: "Stash",
     platforms: [.macOS(.v26)],
     products: [
-        .library(name: "StashKit", targets: ["StashCore", "ActionsCore", "Actions", "DragDetection", "Preferences", "DropIntake", "ShelfWindowing", "ShelfUI"]),
+        .library(name: "StashKit", targets: ["StashCore", "ActionsCore", "Actions", "FolderWatch", "DragDetection", "Preferences", "DropIntake", "ShelfWindowing", "ShelfUI"]),
         .executable(name: "Stash", targets: ["Stash"]),
     ],
     targets: [
@@ -19,7 +19,8 @@ let package = Package(
             name: "Actions", dependencies: ["StashCore", "ActionsCore", "ShelfUI", "ShelfWindowing", "Preferences", "DropIntake"],
             path: "\(root)/Sources/Actions"
         ),
-        .target(name: "Preferences", dependencies: ["StashCore", "DragDetection", "ActionsCore"], path: "\(root)/Sources/Preferences"),
+        .target(name: "FolderWatch", dependencies: ["StashCore"], path: "\(root)/Sources/FolderWatch"),
+        .target(name: "Preferences", dependencies: ["StashCore", "DragDetection", "ActionsCore", "FolderWatch"], path: "\(root)/Sources/Preferences"),
         .target(name: "DropIntake", dependencies: ["StashCore"], path: "\(root)/Sources/DropIntake"),
         .target(name: "ShelfUI", dependencies: ["StashCore"], path: "\(root)/Sources/ShelfUI"),
         .target(
@@ -28,11 +29,16 @@ let package = Package(
         ),
         .executableTarget(
             name: "Stash",
-            dependencies: ["StashCore", "ActionsCore", "Actions", "DragDetection", "Preferences", "DropIntake", "ShelfWindowing", "ShelfUI"],
+            dependencies: ["StashCore", "ActionsCore", "Actions", "FolderWatch", "DragDetection", "Preferences", "DropIntake", "ShelfWindowing", "ShelfUI"],
             path: "Apps/Stash/Sources"
         ),
+        // App extensions: real bundles are built by xcodebuild (project.yml); these targets let Linux
+        // cross-builds type-check them (scripts/typecheck-extensions.sh).
+        .target(name: "StashShareExtension", path: "Extensions/ShareExtension"),
+        .target(name: "StashWidgetsExtension", path: "Extensions/Widgets"),
         .testTarget(name: "StashCoreTests", dependencies: ["StashCore"], path: "\(root)/Tests/StashCoreTests"),
         .testTarget(name: "ActionsCoreTests", dependencies: ["ActionsCore"], path: "\(root)/Tests/ActionsCoreTests"),
+        .testTarget(name: "FolderWatchTests", dependencies: ["FolderWatch"], path: "\(root)/Tests/FolderWatchTests"),
         .testTarget(name: "PreferencesTests", dependencies: ["Preferences"], path: "\(root)/Tests/PreferencesTests"),
         .testTarget(name: "DragDetectionTests", dependencies: ["DragDetection"], path: "\(root)/Tests/DragDetectionTests"),
     ],

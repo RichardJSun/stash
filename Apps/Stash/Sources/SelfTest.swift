@@ -3,6 +3,7 @@ import Actions
 import ActionsCore
 import AppKit
 import DropIntake
+import FolderWatch
 import PDFKit
 import Quartz
 import ShelfUI
@@ -79,6 +80,10 @@ final class SelfTest {
             try await actionsScenarios()
             shelves.closeAll()
             try await userActionsScenarios()
+            shelves.closeAll()
+            try await integrationScenarios()
+            shelves.closeAll()
+            try await monitoringScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -261,7 +266,7 @@ final class SelfTest {
         check("toggle docking undocks all", shelves.openShelves.allSatisfy { !$0.isDocked })
         var offEdge = shaken.panel.frame
         offEdge.origin.x = visible.maxX - offEdge.width * 0.4
-        shaken.panel.setFrame(offEdge, display: true)
+        shaken.move(to: offEdge)
         shaken.didFinishMoving(commandHeld: false)
         await pause(0.6)
         check("dragging past the edge docks", shaken.isDocked)
@@ -272,11 +277,11 @@ final class SelfTest {
         app.settingsStore.update { $0.snapIntoPlace = true }
         var near = shaken.panel.frame
         near.origin = NSPoint(x: visible.minX + 30, y: visible.midY)
-        shaken.panel.setFrame(near, display: true)
+        shaken.move(to: near)
         shaken.didFinishMoving(commandHeld: false)
         await pause(0.5)
         check("snap to edge", abs(shaken.panel.frame.minX - (visible.minX + 12)) < 1, "\(shaken.panel.frame)")
-        shaken.panel.setFrame(near, display: true)
+        shaken.move(to: near)
         shaken.didFinishMoving(commandHeld: true)
         await pause(0.3)
         check("⌘ skips snapping", abs(shaken.panel.frame.minX - near.minX) < 1)
@@ -538,6 +543,125 @@ final class SelfTest {
         try? fm.removeItem(at: out.appending(path: "photo.png"))
         app.instantActions.run(slot, items: [DropReader.fileItem(for: image)], on: empty)
         check("instant action runs on dragged items", fm.fileExists(atPath: out.appending(path: "photo.png").path) && empty.model.shelf.items.isEmpty)
+    }
+
+    // MARK: Milestone 6: integrations
+
+    private func integrationScenarios() async throws {
+        app.settingsStore.update { $0 = StashSettings(); $0.addingFilesBehavior = .newShelf }
+        let dir = try workDir.appending(path: "m6", directoryHint: .isDirectory).creatingDirectory()
+        let file = dir.appending(path: "shared.txt")
+        try "shared".write(to: file, atomically: true, encoding: .utf8)
+
+        // stash:// commands (N1, N4, N5, N7)
+        app.openURLs([StashURL.newShelf.url])
+        check("stash://new-shelf", shelves.openShelfCount == 1)
+        app.openURLs([StashURL.add([file]).url])
+        check("stash://add opens a shelf with the file", shelves.openShelves.last?.model.shelf.items.first?.url == file)
+        app.openURLs([StashURL.addText("from the share sheet").url])
+        check("stash://add-text", shelves.openShelves.last?.model.shelf.items.first?.kind == .text)
+        app.openURLs([StashURL.addLink(URL(string: "https://example.org")!, title: "Example").url])
+        check("stash://add-link", shelves.openShelves.last?.model.shelf.items.first?.name == "Example.webloc")
+        app.openURLs([StashURL.toggleDocking.url])
+        await pause(0.6)
+        check("stash://toggle-docking", shelves.openShelves.allSatisfy(\.isDocked))
+        app.openURLs([StashURL.closeAllShelves.url])
+        check("stash://close-all", shelves.openShelfCount == 0)
+        app.openURLs([StashURL.reopenLastShelf.url])
+        check("stash://reopen-last", shelves.openShelfCount == 1)
+        shelves.closeAll()
+
+        // "Adding Files Behavior": add to previous shelf (N8)
+        app.settingsStore.update { $0.addingFilesBehavior = .previousShelf }
+        let previous = shelves.showShelf(Shelf(), placement: .defaultLocation)
+        app.openURLs([file])
+        check("integration adds to previous shelf", shelves.openShelfCount == 1 && previous.model.shelf.items.count == 1)
+        shelves.closeAll()
+        app.settingsStore.update { $0.addingFilesBehavior = .newShelf }
+
+        // Services menu (N2)
+        let servicePB = pasteboard { $0.writeObjects([file as NSURL]) }
+        var error: NSString?
+        app.services.addToStash(servicePB, userData: nil, error: &error)
+        check("services provider adds files", error == nil && shelves.openShelves.last?.model.shelf.items.first?.url == file)
+
+        // App Intents run in-process (N3)
+        _ = try await NewShelfIntent().perform()
+        check("New Empty Shelf intent", shelves.openShelfCount == 2)
+        let get = try await GetFilesFromShelfIntent().perform()
+        _ = get
+        check("Get Files intent runs", true)
+        _ = try await CloseAllShelvesIntent().perform()
+        check("Close All intent", shelves.openShelfCount == 0)
+
+        // Widget snapshot (N5)
+        let json = WidgetSnapshot.directory.appending(path: "recent-shelves.json")
+        check("widget snapshot written", fm.fileExists(atPath: json.path)
+              && ((try? JSONSerialization.jsonObject(with: Data(contentsOf: json)) as? [Any])?.isEmpty == false))
+
+        // Bundled integrations (N7)
+        check("Raycast scripts bundled", Bundle.main.url(forResource: "Raycast", withExtension: nil) != nil)
+    }
+
+    // MARK: Milestone 7: folder monitoring and screenshots
+
+    private func monitoringScenarios() async throws {
+        let downloads = try workDir.appending(path: "WatchedDownloads", directoryHint: .isDirectory).creatingDirectory()
+        let shots = try workDir.appending(path: "WatchedShots", directoryHint: .isDirectory).creatingDirectory()
+        var files = WatchedFolder(path: downloads.resolvingSymlinksInPath().path)
+        files.rules = [FolderRule(field: .name, op: .contains, value: "invoice")]
+        files.delaySeconds = 0.5
+        var screenshots = WatchedFolder(path: shots.resolvingSymlinksInPath().path, purpose: .screenshots)
+        screenshots.copyToClipboard = true
+        app.settingsStore.update { $0 = StashSettings(); $0.watchedFolders = [files, screenshots] }
+        await pause(1.0)
+        check("monitors started", app.monitoring.monitor.watchedCount == 2)
+
+        // Rules (K2) and batching (K3): two invoices arriving together share one shelf; others are ignored.
+        try "a".write(to: downloads.appending(path: "invoice-1.pdf"), atomically: true, encoding: .utf8)
+        try "b".write(to: downloads.appending(path: "invoice-2.pdf"), atomically: true, encoding: .utf8)
+        try "c".write(to: downloads.appending(path: "notes.txt"), atomically: true, encoding: .utf8)
+        try "d".write(to: downloads.appending(path: "movie.mp4.crdownload"), atomically: true, encoding: .utf8)
+        try await waitFor("watched folder shelf") { shelves.openShelfCount == 1 }
+        let names = shelves.openShelves.first?.model.shelf.items.map(\.name).sorted() ?? []
+        check("folder rules filter new files", names == ["invoice-1.pdf", "invoice-2.pdf"], "\(names)")
+        await capture("40-watched-folder")
+        shelves.closeAll()
+
+        // Screenshots Observation (K4): only real screenshots, existing shelf reused, copied to clipboard.
+        func screenshot(_ name: String) throws -> URL {
+            let url = shots.appending(path: name)
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 40, pixelsHigh: 30, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            try rep.representation(using: .png, properties: [:])!.write(to: url)
+            let plist = try PropertyListSerialization.data(fromPropertyList: true, format: .binary, options: 0)
+            _ = plist.withUnsafeBytes { setxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", $0.baseAddress, plist.count, 0, 0) }
+            return url
+        }
+        _ = try screenshot("Screenshot A.png")
+        try "not a screenshot".write(to: shots.appending(path: "readme.txt"), atomically: true, encoding: .utf8)
+        try await waitFor("screenshot shelf") { shelves.openShelfCount == 1 }
+        check("screenshot detected", shelves.openShelves.first?.model.shelf.items.map(\.name) == ["Screenshot A.png"])
+        check("screenshot copied to clipboard", NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil))
+        _ = try screenshot("Screenshot B.png")
+        try await waitFor("second screenshot") { shelves.openShelves.first?.model.shelf.items.count == 2 }
+        check("later screenshots join the existing shelf", shelves.openShelfCount == 1 && shelves.openShelves.first?.model.shelf.items.count == 2)
+        shelves.closeAll()
+        app.settingsStore.update { $0.watchedFolders = [] }
+        await pause(0.3)
+        check("monitors stopped", app.monitoring.monitor.watchedCount == 0)
+
+        // Built-in capture (K5): only where the runner grants Screen Recording.
+        if ScreenshotCapture.hasScreenRecordingAccess {
+            var s = ScreenshotSettings()
+            s.enabled = true
+            s.saveFolder = shots.path
+            let url = try await ScreenshotCapture.capture(.screen, settings: s)
+            check("capture entire screen", url.map { fm.fileExists(atPath: $0.path) } == true)
+        } else {
+            print("SELFTEST SKIP capture entire screen (no Screen Recording permission on this runner)")
+        }
+        check("system screenshot folder resolves", fm.fileExists(atPath: FolderMonitor.systemScreenshotFolder.path))
     }
 
     func waitFor(_ what: String, timeout: Double = 15, _ condition: () -> Bool) async throws {
