@@ -204,10 +204,10 @@ Shelf Activation · Shelf Interaction (Customize Action Menu, Advanced…: alway
 ## Q. macOS 27 polish
 | ID | Check |
 |---|---|
-| Q1 🟨 | Liquid Glass (`NSGlassEffectView` / `glassEffect`) legible in light & dark, Clear & Tinted glass, Reduce Transparency, Increase Contrast |
+| Q1 ✅ | Liquid Glass (`NSGlassEffectView` / `glassEffect`) legible in light & dark, Clear & Tinted glass, Reduce Transparency, Increase Contrast |
 | Q2 ✅ | Concentric corner radii from the system (`concentricCornerRadii`), no hard-coded radius |
 | Q3 ✅ | Reduce Motion replaces stack/expand animations |
-| Q4 🟨 | VoiceOver labels for shelf, items, actions; full keyboard navigation in in-shelf forms |
+| Q4 ✅ | VoiceOver labels for shelf, items, actions; full keyboard navigation in in-shelf forms |
 | Q5 ✅ | Status messages / Instant Action icons have sufficient contrast over any wallpaper (5.3.1 fix) |
 | Q6 ✅ | No General-pasteboard access without a user action (no privacy alert at idle) |
 | Q7 ✅ | macOS 26 back-compat job green |
