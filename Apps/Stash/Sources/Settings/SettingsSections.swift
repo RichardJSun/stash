@@ -36,9 +36,9 @@ struct CloudSettingsView: View {
                 TextField("Bucket", text: c.s3.bucket)
                 TextField("Region", text: c.s3.region, prompt: Text(model.settings.cloud.s3.provider == .aws ? "us-east-1" : "auto"))
                 if model.settings.cloud.s3.provider == .compatible {
-                    TextField("Endpoint", text: c.s3.endpoint, prompt: Text("https://<account>.r2.cloudflarestorage.com/<bucket>"))
+                    TextField("Endpoint", text: c.s3.endpoint, prompt: Text(verbatim: "https://<account>.r2.cloudflarestorage.com/<bucket>"))
                 }
-                TextField("Public URL (optional)", text: c.s3.customDomain, prompt: Text("https://files.example.com"))
+                TextField("Public URL (optional)", text: c.s3.customDomain, prompt: Text(verbatim: "https://files.example.com"))
                 TextField("Path", text: c.s3.pathTemplate)
                     .help("Tokens: {UUID}, {Filename}, {Date}")
                 TextField("Access key ID", text: c.s3.accessKeyID)
@@ -431,6 +431,7 @@ struct InstantActionsSettings: View {
                         Spacer()
                         if slot.allowsCustomIcon {
                             TextField("Symbol", text: Binding(get: { slot.symbol ?? "" }, set: { slot.symbol = $0.isEmpty ? nil : $0 }), prompt: Text("SF Symbol"))
+                                .labelsHidden()
                                 .frame(width: 120)
                             Picker("", selection: $slot.colorIndex) {
                                 Text("Accent").tag(Int?.none)

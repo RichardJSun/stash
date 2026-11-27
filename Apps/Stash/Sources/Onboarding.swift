@@ -155,6 +155,7 @@ struct OnboardingView: View {
                 tip("shift", "Prefer a key? Turn on modifier activation in Settings")
             }
             .padding(.top, 8)
+            DemoFileTile()
         }
     }
 
@@ -201,6 +202,35 @@ struct OnboardingView: View {
 
     private func tip(_ symbol: String, _ text: LocalizedStringKey) -> some View {
         Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(Color.accentColor).frame(width: 22) }
+    }
+}
+
+/// "Try it": a real sample file to drag out of the guide and shake (P1, interactive demo drop).
+struct DemoFileTile: View {
+    @State private var url = DemoFileTile.makeSample()
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 40, height: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Try it now").font(.headline)
+                Text("Drag this file a little way, then shake the pointer.").font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Drag to try opening a shelf")
+        .padding(.top, 6)
+    }
+
+    static func makeSample() -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "Welcome to Stash.txt")
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? Data("Stash keeps this file on a shelf until you drop it somewhere.\n".utf8).write(to: url)
+        }
+        return url
     }
 }
 

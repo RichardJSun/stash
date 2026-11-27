@@ -705,6 +705,22 @@ final class SelfTest {
 
         // Custom action presets come from the same fields the shelf forms use (G13)
         let fields = ActionRunner.presetFields(for: .resizeImages)?.map(\.id) ?? []
+        // P5: the string catalog compiled into six localizations
+        let languages = Set(Bundle.main.localizations)
+        check("six localizations bundled", ["en", "de", "nl", "zh-Hans", "it", "es"].allSatisfy(languages.contains), "\(languages.sorted())")
+        func lookup(_ key: String, _ lang: String) -> String? {
+            Bundle.main.path(forResource: lang, ofType: "lproj").flatMap(Bundle.init(path:))?.localizedString(forKey: key, value: nil, table: nil)
+        }
+        check("German strings", lookup("Shelf Activation", "de") == "Ablage öffnen", lookup("Shelf Activation", "de") ?? "nil")
+        check("Chinese strings", lookup("Settings…", "zh-Hans") == "设置…", lookup("Settings…", "zh-Hans") ?? "nil")
+
+        // P4: turning network features off disables every upload
+        app.settingsStore.update { $0.onlineFeaturesEnabled = false; $0.cloud.enabled = [.imgur]; $0.cloud.imgurClientID = "x" }
+        check("network opt-out disables uploads", !app.cloud.isConfigured(.uploadImgur))
+        app.settingsStore.update { $0.onlineFeaturesEnabled = true }
+        check("network opt-in restores uploads", app.cloud.isConfigured(.uploadImgur))
+        app.settingsStore.update { $0.cloud = CloudSettings() }
+
         check("preset fields for custom actions", fields.contains("mode") && fields.contains("percent"), "\(fields)")
         check("no preset fields for plain actions", ActionRunner.presetFields(for: .quickLook) == nil)
 

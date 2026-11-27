@@ -35,7 +35,7 @@ public final class CloudCoordinator {
     }
 
     public func isConfigured(_ action: ActionID) -> Bool {
-        guard let provider = Self.provider(for: action) else { return false }
+        guard let provider = Self.provider(for: action), settingsStore.settings.onlineFeaturesEnabled else { return false }
         switch provider {
         case .iCloud: return cloud.enabled.contains(.iCloud) && ICloudUploader.isAvailable
         case .s3: return cloud.enabled.contains(.s3) && !cloud.s3.accessKeyID.isEmpty && Keychain.get("s3.secret") != nil
@@ -48,6 +48,10 @@ public final class CloudCoordinator {
 
     public func upload(_ action: ActionID, shelf: ShelfWindowController, items: [ShelfItem]) {
         guard let provider = Self.provider(for: action) else { return }
+        guard settingsStore.settings.onlineFeaturesEnabled else {
+            shelf.model.flash("Network features are off in Settings → General")
+            return
+        }
         guard isConfigured(action) else { shelf.model.flash("Set up \(provider.title) in Settings → Cloud Sharing"); return }
         if provider == .s3, cloud.s3.skipSheet {
             start(provider, shelf: shelf, items: items, options: UploadOptions(), zip: true)

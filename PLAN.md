@@ -157,6 +157,12 @@ See **`Parity/checklist.md`**: groups A–Q with about 150 IDs, each with a test
 8. **Cloud sharing (no hosting).** Bring-your-own storage, S3-compatible first (R2 etc., I6), then iCloud Drive, Imgur, Dropbox, Google Drive, OneDrive (I2–I10). The built-in Stash Cloud and its Worker (I1) are ➖ out of scope.
 9. **Settings, onboarding and polish.** Settings (O), lifecycle (P1, P2, P4; no commerce), Intelligent Naming (M4), localization, the macOS 27 polish pass (Q1–Q7), the screenshot parity review, and an ad-hoc-signed build (a zip or unsigned DMG from CI releases). No notarization.
 
+**Status (2026-11-27): milestones 1–9 are implemented on branch `m2-core`, merged to `main` once CI is green.**
+The checklist's status summary lists what is ✅ in CI and which 🟨 rows still need a real Mac, a team-signed
+build or real provider accounts. Verification ended up as an in-process self-test (`Stash --self-test`, run by
+`scripts/ci/self-test.sh` on both runners) rather than XCUITest: it drives the real panels, menus and forms
+without Accessibility permission and captures screenshots into the `captures-*` artifacts.
+
 ## 6. Verification (unchanged, plus additions)
 - Linux, on every change:
   - `swift test --build-system native` for the pure modules.
@@ -178,12 +184,12 @@ See **`Parity/checklist.md`**: groups A–Q with about 150 IDs, each with a test
 - **Repo is public**, because the source is available. Public repos get GitHub-hosted macOS runners free, so CI minutes stop being a concern.
 
 **Still open:**
-- **D1 / D1a – Xcode SDK for Linux cross-compile.** See "Getting the Xcode SDK" below. The macOS runners make this optional, because every Darwin build and test can run there.
-- **D2 – GitHub repo.** I need the name, and either `gh auth login` or a classic PAT.
-- **D2a – XcodeGen version.** Pin 2.49.0 (the version in this container) or match the runner?
+- ~~**D1 / D1a – Xcode SDK.**~~ **Resolved:** Xcode 27.2 `.xip` downloaded from Apple with the owner's session; the xtool SDK is installed and `scripts/darwin-build.sh` cross-builds the app.
+- ~~**D2 – GitHub repo.**~~ **Resolved:** `RichardJSun/stash` (public).
+- ~~**D2a – XcodeGen version.**~~ **Resolved:** pinned 2.49.0 by sha in CI.
 - **D8 – Signing risk for extensions.** With ad-hoc signing, widgets, Control Center controls and the Share extension might not load or share an App Group. A free Apple ID *Personal Team* certificate in Xcode on a Mac would fix that for personal use, and would cost nothing. I'll find out which features actually break on the CI runner and report back before asking you for anything.
 - ~~**D4 – Sandbox.**~~ **Decided (owner, milestone 2): the main app is not sandboxed.** Rename, Move to/Copy to, folder monitoring and custom scripts need direct access next to the user's files, and with no App Store release the sandbox would only add bookmark plumbing. Extensions (Share, widgets, Control Center) stay sandboxed and talk to the app through its URL scheme.
-- **D6 – Alfred/Raycast and extra languages.** Defer them until after parity?
+- ~~**D6 – Alfred/Raycast and extra languages.**~~ **Done as part of parity:** both integrations ship in the app bundle, and all six Dropover languages are in the string catalog.
 - **OAuth apps for Dropbox, Google Drive and OneDrive.** Each needs a registered client ID. For personal use you would register your own (free) and enter the IDs in Settings, so none get committed to the public repo.
 
 **Getting the Xcode SDK (D1a):**
