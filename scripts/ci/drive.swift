@@ -11,6 +11,8 @@
 //   flags LIST          held modifiers for following events: shift,option,command,control or none
 //   key CODE            key down + up (e.g. 53 = Esc)
 //   sleep MS
+//   rclick X Y          right click
+//   axdumpname NAME FILE  like axdump, for every running process whose name contains NAME
 //   axdump PID FILE     write PID's accessibility tree (window, role, label, help per line), as VoiceOver reads it
 import AppKit
 import ApplicationServices
@@ -124,6 +126,15 @@ for line in script.split(whereSeparator: \.isNewline) {
         }
     case "sleep" where n.count == 1: usleep(useconds_t(n[0] * 1000))
     case "axdump" where parts.count == 3: axDump(pid: pid_t(parts[1]) ?? 0, to: parts[2])
+    case "axdumpname" where parts.count == 3:
+        let pids = NSWorkspace.shared.runningApplications.filter { ($0.localizedName ?? "").contains(parts[1]) || ($0.bundleIdentifier ?? "").contains(parts[1]) }
+        for (i, app) in pids.enumerated() { axDump(pid: app.processIdentifier, to: parts[2] + ".\(i)-\(app.bundleIdentifier ?? "?")") }
+    case "rclick" where n.count == 2:
+        post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)
+        for type in [CGEventType.rightMouseDown, .rightMouseUp] {
+            CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: cg(n[0], n[1]), mouseButton: .right)?.post(tap: .cghidEventTap)
+            usleep(80_000)
+        }
     default: FileHandle.standardError.write(Data("drive: bad line '\(line)'\n".utf8))
     }
 }

@@ -132,6 +132,62 @@ extension SelfTest {
         shelves.closeAll()
 
         try await dragOutScenarios(visible: visible)
+        await shareExtensionScenario()
+        await widgetGalleryExploration(visible: visible)
+    }
+
+    /// N1: "Add to Stash" from the system Share menu runs the real extension, which hands the file
+    /// to the app through stash://add.
+    private func shareExtensionScenario() async {
+        run("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", ["-f", Bundle.main.bundlePath])
+        if let appex = Bundle.main.builtInPlugInsURL?.appending(path: "StashShare.appex") {
+            run("/usr/bin/pluginkit", ["-a", appex.path])
+        }
+        run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.share"])
+        await pause(2)
+        guard let url = try? workDir.appending(path: "Shared via extension.txt").writing("shared") else { return }
+        var service: NSSharingService?
+        for _ in 0..<10 where service == nil {
+            service = NSSharingService.sharingServices(forItems: [url]).first { $0.title.localizedCaseInsensitiveContains("Stash") }
+            if service == nil { await pause(1) }
+        }
+        print("SELFTEST INFO share services: \(NSSharingService.sharingServices(forItems: [url]).map(\.title).joined(separator: ", "))")
+        guard let service else { check("Share menu offers Add to Stash", false); return }
+        check("Share menu offers Add to Stash", true)
+        let before = shelves.openShelfCount
+        service.perform(withItems: [url])
+        for _ in 0..<60 where !shelves.openShelves.contains(where: { $0.model.shelf.items.contains { $0.url.standardizedFileURL == url.standardizedFileURL } }) {
+            await pause(0.2)
+        }
+        check("Share extension adds the file to a shelf",
+              shelves.openShelves.contains { $0.model.shelf.items.contains { $0.url.standardizedFileURL == url.standardizedFileURL } },
+              "shelves \(before) → \(shelves.openShelfCount)")
+        await capture("71-share-extension")
+        shelves.closeAll()
+    }
+
+    /// N4/N5 groundwork: open the desktop widget gallery and record what it shows.
+    private func widgetGalleryExploration(visible: NSRect) async {
+        run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.widgets"])
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
+        await pause(0.5)
+        await drive("desktop-menu", ["rclick \(Int(visible.midX)) \(Int(visible.minY + 120))", "sleep 800"])
+        await capture("72-desktop-menu")
+        guard let dir = captureDir else { return }
+        await drive("desktop-menu-ax", ["axdumpname com.apple.finder \(dir.appending(path: "desktop-menu-ax").path)", "key 53"])
+        print("SELFTEST INFO widget gallery exploration recorded")
+    }
+
+    @discardableResult
+    func run(_ tool: String, _ args: [String]) -> Int32 {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: tool)
+        p.arguments = args
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return -1 }
+        p.waitUntilExit()
+        return p.terminationStatus
     }
 
     /// F1–F6: drags out of a shelf into Finder windows on the same and on another volume.
@@ -352,6 +408,13 @@ final class DragSourceView: NSView, NSDraggingSource, NSFilePromiseProviderDeleg
     nonisolated func filePromiseProvider(_ provider: NSFilePromiseProvider, writePromiseTo url: URL,
                                          completionHandler: @escaping (Error?) -> Void) {
         do { try Data("promised".utf8).write(to: url); completionHandler(nil) } catch { completionHandler(error) }
+    }
+}
+
+extension URL {
+    func writing(_ text: String) throws -> URL {
+        try Data(text.utf8).write(to: self)
+        return self
     }
 }
 #endif
