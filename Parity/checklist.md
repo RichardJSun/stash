@@ -238,7 +238,7 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
   nothing without Screen Recording permission, which CI cannot grant to the app.
 - M4: a stand-in model; the runner has no Apple Intelligence.
 
-**Still 🟨, needing the owner's Mac or sign-off:**
+**Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
   and a signed-in iCloud account (decision D8).
 - **N4 Control Center controls, N5 desktop widget**: the extension registers with the system (`pluginkit`
