@@ -75,7 +75,11 @@ final class SelfTest {
         return urls
     }
 
+    /// Only captures shelves for an accessibility-display pass (Reduce Transparency, Increase Contrast).
+    var appearanceOnly = false
+
     func run() async -> Int32 {
+        if appearanceOnly { return await appearancePass() }
         let savedSettings = app.settingsStore.settings
         // What this runner lets an app do; decides which checks can use real input.
         print("SELFTEST INFO trust ax=\(AXIsProcessTrusted()) postEvents=\(CGPreflightPostEventAccess()) listenEvents=\(CGPreflightListenEventAccess()) screenCapture=\(CGPreflightScreenCaptureAccess())")

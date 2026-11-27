@@ -3,6 +3,7 @@ import Actions
 import ActionsCore
 import AppKit
 import ApplicationServices
+import ServiceManagement
 import CloudSharing
 import CloudUpload
 import DropIntake
@@ -194,6 +195,14 @@ extension SelfTest {
         await pause(0.3)
         app.settingsWindow.close()
 
+        // P2: launch at login registers with the system (approval may be pending on a fresh Mac)
+        app.settingsWindow.model.setLaunchAtLogin(true)
+        let registered = SMAppService.mainApp.status
+        check("launch at login registers", registered == .enabled || registered == .requiresApproval, "\(registered.rawValue)")
+        app.settingsWindow.model.setLaunchAtLogin(false)
+        check("launch at login unregisters", SMAppService.mainApp.status == .notRegistered || SMAppService.mainApp.status == .notFound,
+              "\(SMAppService.mainApp.status.rawValue)")
+
         // Q1: legible in dark appearance as well as light
         NSApp.appearance = NSAppearance(named: .darkAqua)
         let dark = shelves.showShelf(near: point)
@@ -246,7 +255,7 @@ extension SelfTest {
     }
 
     /// Q5: status messages stay readable over a white and a black backdrop (WCAG AA 4.5:1).
-    private func contrastScenarios(at point: NSPoint) async {
+    func contrastScenarios(at point: NSPoint, prefix: String = "67-contrast") async {
         guard captureDir != nil, let screen = NSScreen.main else { return }
         for (name, color) in [("white", NSColor.white), ("black", NSColor.black)] {
             let backdrop = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -257,7 +266,7 @@ extension SelfTest {
             let shelf = shelves.showShelf(near: point)
             shelf.model.flash("Link copied to the clipboard")
             await pause(0.8)
-            let capture = "67-contrast-\(name)"
+            let capture = "\(prefix)-\(name)"
             await self.capture(capture)
             let frame = shelf.panel.frame
             let band = NSRect(x: frame.midX - 70, y: frame.minY + 54, width: 140, height: 16)
@@ -295,6 +304,33 @@ extension SelfTest {
         let text = background > 0.5 ? lums[lums.count / 50] : lums[lums.count - 1 - lums.count / 50]
         let (hi, lo) = (max(background, text), min(background, text))
         return (hi + 0.05) / (lo + 0.05)
+    }
+
+    /// Q1: with Reduce Transparency and Increase Contrast on, shelves, messages and the Instant Actions
+    /// bar stay legible (captured, and the status message contrast measured).
+    func appearancePass() async -> Int32 {
+        let ws = NSWorkspace.shared
+        print("SELFTEST INFO reduceTransparency=\(ws.accessibilityDisplayShouldReduceTransparency) increaseContrast=\(ws.accessibilityDisplayShouldIncreaseContrast)")
+        check("Reduce Transparency is on for this pass", ws.accessibilityDisplayShouldReduceTransparency)
+        check("Increase Contrast is on for this pass", ws.accessibilityDisplayShouldIncreaseContrast)
+        let point = NSPoint(x: (NSScreen.main?.frame.midX ?? 600) - 150, y: (NSScreen.main?.frame.midY ?? 400) + 60)
+        if let files = try? makeFixtures() {
+            let shelf = shelves.showShelf(near: point)
+            shelf.add(files.prefix(2).map(DropReader.fileItem(for:)), at: nil)
+            shelf.model.flash("Link copied to the clipboard")
+            await pause(0.8)
+            await capture("80-a11y-shelf")
+            let empty = shelves.showShelf(near: NSPoint(x: point.x + 260, y: point.y))
+            app.instantActions.dragStateChanged(true)
+            await pause(0.5)
+            _ = empty
+            await capture("81-a11y-instant-actions")
+            app.instantActions.dragStateChanged(false)
+            shelves.closeAll()
+        }
+        await contrastScenarios(at: point, prefix: "82-a11y-contrast")
+        print("SELFTEST DONE failures=\(failures)")
+        return Int32(failures)
     }
 
     /// D3: `osascript -e 'choose file'` shows a system Open panel; the shelf must stay in front of it.

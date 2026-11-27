@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor in
                 let test = SelfTest(app: app, captureDir: capture)
                 test.inputDriver = args.contains("--input-driver")
+                test.appearanceOnly = args.contains("--appearance-only")
                 let failures = await test.run()
                 exit(failures)
             }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Run Stash's in-process self-test on a macOS runner and capture a screenshot whenever it asks.
-# Usage: scripts/ci/self-test.sh path/to/Stash.app capture-dir [label]
+# Usage: scripts/ci/self-test.sh path/to/Stash.app capture-dir [label] [extra app flags...]
 set -uo pipefail
 APP=$1; OUT=$2; LABEL=${3:-}
+EXTRA=("${@:4}")
 mkdir -p "$OUT"
 LOG="$OUT/selftest${LABEL:+-$LABEL}.log"
 # The runner's shell may post input events (the app may not): build the input driver the app scripts.
@@ -11,7 +12,7 @@ DRIVER_FLAG=()
 if swiftc -O "$(dirname "$0")/drive.swift" -o "$DRIVE" 2>"$OUT/drive-build.log"; then DRIVER_FLAG=(--input-driver); else echo "input driver unavailable"; fi
 # Run under lldb so a crash prints a full backtrace into the log.
 STASH_DEBUG_FRAMES=1 lldb --batch -o run -k "thread backtrace all" -k "quit 1" -- \
-  "$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" ${DRIVER_FLAG[@]+"${DRIVER_FLAG[@]}"} > "$LOG" 2>&1 &
+  "$APP/Contents/MacOS/Stash" --self-test --capture-dir "$OUT" ${DRIVER_FLAG[@]+"${DRIVER_FLAG[@]}"} ${EXTRA[@]+"${EXTRA[@]}"} > "$LOG" 2>&1 &
 PID=$!
 deadline=$((SECONDS + 600))
 while kill -0 "$PID" 2>/dev/null; do
