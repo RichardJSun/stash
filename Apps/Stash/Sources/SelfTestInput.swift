@@ -173,16 +173,38 @@ extension SelfTest {
         shelves.closeAll()
     }
 
-    /// N4/N5 groundwork: open the desktop widget gallery and record what it shows.
+    /// N4/N5 groundwork: open the desktop widget gallery through "Edit Widgets…" and record it.
     private func widgetGalleryExploration(visible: NSRect) async {
         run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.widgets"])
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
-        await pause(0.5)
-        await drive("desktop-menu", ["rclick \(Int(visible.midX)) \(Int(visible.minY + 120))", "sleep 800"])
-        await capture("72-desktop-menu")
         guard let dir = captureDir else { return }
-        await drive("desktop-menu-ax", ["axdumpname com.apple.finder \(dir.appending(path: "desktop-menu-ax").path)", "key 53"])
+        // Close Finder windows so the right click lands on the desktop.
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.hide()
+        await pause(0.5)
+        await drive("desktop-menu", ["rclick \(Int(visible.minX + 80)) \(Int(visible.minY + 90))", "sleep 800"])
+        await capture("72-desktop-menu")
+        guard let item = await axCenter(of: "Edit Widgets…", in: "com.apple.finder") else {
+            print("SELFTEST INFO no Edit Widgets item")
+            await drive("desktop-menu-close", ["key 53"])
+            return
+        }
+        await drive("edit-widgets", ["click \(Int(item.x)) \(Int(item.y))", "sleep 2500"])
+        await capture("73-widget-gallery")
+        for name in ["notificationcenter", "WidgetKit", "chrono", "Widget"] {
+            await drive("gallery-ax-\(name)", ["axdumpname \(name) \(dir.appending(path: "gallery-ax-\(name)").path)"])
+        }
         print("SELFTEST INFO widget gallery exploration recorded")
+        await drive("gallery-close", ["key 53", "sleep 500"])
+    }
+
+    /// The centre of the first element titled `label` in apps whose bundle ID contains `app`.
+    func axCenter(of label: String, in app: String) async -> NSPoint? {
+        guard let dir = captureDir else { return nil }
+        let out = dir.appending(path: "axframe.txt")
+        try? fm.removeItem(at: out)
+        await drive("axframe", ["axframe \(app) \(label) \(out.path)"])
+        let v = ((try? String(contentsOf: out, encoding: .utf8)) ?? "").split(separator: " ").compactMap { Double($0) }
+        guard v.count == 4, let height = NSScreen.screens.first?.frame.height else { return nil }
+        return NSPoint(x: v[0] + v[2] / 2, y: height - v[1] - v[3] / 2)
     }
 
     @discardableResult
