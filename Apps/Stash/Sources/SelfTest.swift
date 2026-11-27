@@ -226,10 +226,12 @@ final class SelfTest {
         }
         finderMove([notes.id])
         shelf.dragOutEnded([notes.id], operation: .move)
+        await pause(0.3)
         check("move out removes item", shelf.model.shelf.items.count == before - 1)
         let rest = shelf.model.shelf.items.map(\.id)
         finderMove(rest)
         shelf.dragOutEnded(rest, operation: .move)
+        await pause(0.3)
         check("moving everything closes shelf", shelves.openShelfCount == 0)
 
         // Clear via ⌥-close and multiple shelves (D8, D9)

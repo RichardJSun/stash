@@ -142,11 +142,15 @@ extension SelfTest {
         // F7: a reported move whose file is still in place keeps the item; real moves remove it
         if let alpha = shelf.model.shelf.items.first(where: { $0.name == "alpha.txt" }) {
             shelf.dragOutEnded([alpha.id], operation: .move)
+            await pause(3.4)  // Stash waits up to 3 s for Finder to finish a move
             check("failed move keeps item and file", shelf.model.item(alpha.id) != nil && fm.fileExists(atPath: alpha.url.path))
+            // Finder reports the move first and moves the file a moment later.
             let moved = try workDir.appending(path: "pending-moved").creatingDirectory().appending(path: "alpha.txt")
-            try fm.moveItem(at: alpha.url, to: moved)
             shelf.dragOutEnded([alpha.id], operation: .move)
-            check("completed move removes item", shelf.model.item(alpha.id) == nil)
+            await pause(0.5)
+            try fm.moveItem(at: alpha.url, to: moved)
+            await pause(0.6)
+            check("move finished after the drop removes item", shelf.model.item(alpha.id) == nil)
         }
         shelf.showDetail(false)
         await pause(0.4)

@@ -235,6 +235,7 @@ extension SelfTest {
         await pause(0.4)
         await dragOut(shelf, to: finder, flags: "none", "move-out")
         check("drag to a folder on the same volume moves", fm.fileExists(atPath: sameVolume.appending(path: "Moved.txt").path) && !fm.fileExists(atPath: urls[0].path))
+        for _ in 0..<20 where shelves.window(for: shelf.model.shelf.id) != nil { await pause(0.2) }
         check("shelf closes after moving everything", shelves.window(for: shelf.model.shelf.id) == nil)
 
         // F2: ⌥ forces a copy; the shelf keeps the item

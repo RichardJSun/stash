@@ -497,12 +497,23 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         let draggedAll = Set(ids) == Set(model.shelf.items.map(\.id))
         let outcome = dragOutPolicy.outcome(performed: performed, shiftHeld: shiftHeld, draggedAll: draggedAll)
         if outcome.removeDraggedItems {
-            // F7: a "move" whose file is still in place didn't happen (e.g. a failed copy to an external
-            // disk); keep those items. Stash never deletes the originals itself.
-            let fm = FileManager.default
-            let gone = Set(ids.filter { id in model.item(id).map { !fm.fileExists(atPath: $0.url.path) } ?? true })
-            remove(gone)
-            if outcome.closeShelf, gone.count < ids.count { return }
+            // F7: Finder reports a move before it has moved the files, and a move whose files stay put
+            // didn't happen (e.g. a failed copy to an external disk). So remove items once their files
+            // have left, waiting up to 3 s, and keep the rest. Stash never deletes the originals itself.
+            let paths = Dictionary(uniqueKeysWithValues: ids.compactMap { id in model.item(id).map { (id, $0.url.path) } })
+            let closeWhenDone = outcome.closeShelf
+            Task { @MainActor [weak self] in
+                let fm = FileManager.default
+                var pending = Set(paths.keys)
+                for _ in 0..<15 {
+                    let gone = pending.filter { !fm.fileExists(atPath: paths[$0]!) }
+                    if !gone.isEmpty { self?.remove(gone); pending.subtract(gone) }
+                    if pending.isEmpty { break }
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                if closeWhenDone, pending.isEmpty, let self, self.model.shelf.items.isEmpty { self.closeShelf() }
+            }
+            return
         }
         if outcome.closeShelf { closeShelf() }
         // When a move kept the items (Keep Open), their files now live elsewhere: re-resolve them.
