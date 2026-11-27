@@ -143,7 +143,8 @@ for line in script.split(whereSeparator: \.isNewline) {
         var found: String?
         func search(_ e: AXUIElement, depth: Int) {
             guard found == nil, depth < 40 else { return }
-            for attr in [kAXTitleAttribute, kAXDescriptionAttribute, kAXFilenameAttribute, kAXValueAttribute] where axString(e, attr) == label {
+            let matches: (String) -> Bool = label.hasSuffix("*") ? { $0.hasPrefix(String(label.dropLast())) } : { $0 == label }
+            for attr in [kAXTitleAttribute, kAXDescriptionAttribute, kAXFilenameAttribute, kAXValueAttribute] where matches(axString(e, attr)) {
                 var pos: CFTypeRef?, size: CFTypeRef?
                 AXUIElementCopyAttributeValue(e, kAXPositionAttribute as CFString, &pos)
                 AXUIElementCopyAttributeValue(e, kAXSizeAttribute as CFString, &size)
@@ -157,6 +158,12 @@ for line in script.split(whereSeparator: \.isNewline) {
             for child in (children as? [AXUIElement]) ?? [] { search(child, depth: depth + 1) }
         }
         for app in apps { search(AXUIElementCreateApplication(app.processIdentifier), depth: 0) }
+        // Open context menus hang off the focused application of the system-wide element.
+        if found == nil {
+            var focused: CFTypeRef?
+            AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute as CFString, &focused)
+            if let focused { search(focused as! AXUIElement, depth: 0) }
+        }
         try? (found ?? "").write(toFile: parts[parts.count - 1], atomically: true, encoding: .utf8)
     case "rclick" where n.count == 2:
         post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)

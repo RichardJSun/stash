@@ -14,6 +14,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     public let panel: ShelfPanel
     let host: ShelfHostView
     private let glass: NSGlassEffectView
+    private var hosting: NSView? { glass.contentView }
     private let reader = DropReader()
     private lazy var collection = ShelfCollectionView.make(model: model)
     /// Where the draggable stack is on screen (collapsed shelf).
@@ -114,8 +115,10 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         if isDocked { undock() }
         collection.scrollView.isHidden = true
         if model.activeForm == nil { frameBeforeForm = panel.frame }
-        // A form takes typing, so the shelf becomes key (without activating Stash: it's a panel).
+        // A form takes typing, so the shelf becomes key (without activating Stash: it's a panel) and
+        // the SwiftUI content becomes first responder, which lets the form focus its first field.
         panel.makeKey()
+        if let hosting { panel.makeFirstResponder(hosting) }
         model.activeForm = form
         host.layoutStackOverlay(collapsed: false)
         let size = form.preferredSize
