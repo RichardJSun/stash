@@ -226,7 +226,60 @@ extension SelfTest {
         formShelf.dismissForm()
         shelves.closeAll()
 
+        await contrastScenarios(at: point)
         try await cloudProviderScenarios()
+    }
+
+    /// Q5: status messages stay readable over a white and a black backdrop (WCAG AA 4.5:1).
+    private func contrastScenarios(at point: NSPoint) async {
+        guard captureDir != nil, let screen = NSScreen.main else { return }
+        for (name, color) in [("white", NSColor.white), ("black", NSColor.black)] {
+            let backdrop = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            backdrop.backgroundColor = color
+            backdrop.ignoresMouseEvents = true
+            backdrop.isReleasedWhenClosed = false
+            backdrop.orderFrontRegardless()
+            let shelf = shelves.showShelf(near: point)
+            shelf.model.flash("Link copied to the clipboard")
+            await pause(0.8)
+            let capture = "67-contrast-\(name)"
+            await self.capture(capture)
+            let frame = shelf.panel.frame
+            let band = NSRect(x: frame.midX - 70, y: frame.minY + 54, width: 140, height: 16)
+            if let ratio = contrastRatio(inCapture: capture, screenRect: band, screen: screen) {
+                check("status message contrast over \(name)", ratio >= 4.5, String(format: "%.2f:1", ratio))
+            } else {
+                print("SELFTEST INFO contrast over \(name): capture unavailable")
+            }
+            shelves.closeAll()
+            backdrop.orderOut(nil)
+        }
+    }
+
+    /// Contrast between the text and the background inside `screenRect` of a capture.
+    private func contrastRatio(inCapture name: String, screenRect: NSRect, screen: NSScreen) -> Double? {
+        guard let dir = captureDir,
+              let file = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?
+                .first(where: { $0.lastPathComponent.hasPrefix(name) && $0.pathExtension == "png" }),
+              let rep = NSBitmapImageRep(data: (try? Data(contentsOf: file)) ?? Data()) else { return nil }
+        let scale = Double(rep.pixelsWide) / screen.frame.width
+        let x0 = Int((screenRect.minX - screen.frame.minX) * scale), x1 = Int((screenRect.maxX - screen.frame.minX) * scale)
+        let y0 = Int((screen.frame.maxY - screenRect.maxY) * scale), y1 = Int((screen.frame.maxY - screenRect.minY) * scale)
+        var lums: [Double] = []
+        for y in max(0, y0)..<min(rep.pixelsHigh, y1) {
+            for x in max(0, x0)..<min(rep.pixelsWide, x1) {
+                guard let c = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                func lin(_ v: CGFloat) -> Double { let v = Double(v); return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+                lums.append(0.2126 * lin(c.redComponent) + 0.7152 * lin(c.greenComponent) + 0.0722 * lin(c.blueComponent))
+            }
+        }
+        guard lums.count > 50 else { return nil }
+        lums.sort()
+        let background = lums[lums.count / 2]
+        // The text is the tail furthest from the background; take the 2nd percentile at that end.
+        let text = background > 0.5 ? lums[lums.count / 50] : lums[lums.count - 1 - lums.count / 50]
+        let (hi, lo) = (max(background, text), min(background, text))
+        return (hi + 0.05) / (lo + 0.05)
     }
 
     /// D3: `osascript -e 'choose file'` shows a system Open panel; the shelf must stay in front of it.
