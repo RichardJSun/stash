@@ -16,6 +16,8 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     private let glass: NSGlassEffectView
     private let reader = DropReader()
     private lazy var collection = ShelfCollectionView.make(model: model)
+    /// Where the draggable stack is on screen (collapsed shelf).
+    public var stackScreenRect: NSRect { panel.convertToScreen(host.stackDragView.convert(host.stackDragView.bounds, to: nil)) }
     /// The detail view's item grid (selection, Reveal tile, cells).
     public var detailCollection: ShelfCollectionController { collection }
     /// Free space below which adding files shows "Your disk is almost full" (D17).

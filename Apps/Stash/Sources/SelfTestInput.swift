@@ -1,0 +1,357 @@
+#if canImport(AppKit)
+import AppKit
+import DropIntake
+import Preferences
+import ShelfUI
+import ShelfWindowing
+import StashCore
+
+/// Checks that need real pointer and keyboard input: scripts/ci/self-test.sh runs an input driver
+/// (scripts/ci/drive.swift) that posts the events this file asks for. Skipped without `--input-driver`.
+extension SelfTest {
+    /// Asks the driver to perform `lines` and waits until it has.
+    func drive(_ name: String, _ lines: [String]) async {
+        guard let captureDir else { return }
+        let file = captureDir.appending(path: "\(name).input")
+        try? lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        for _ in 0..<400 where fm.fileExists(atPath: file.path) { await pause(0.05) }
+    }
+
+    func realInputScenarios() async throws {
+        guard inputDriver, let screen = NSScreen.main else {
+            print("SELFTEST SKIP real input (no input driver)")
+            return
+        }
+        app.settingsStore.settings = StashSettings()
+        let visible = screen.visibleFrame
+        await drive("probe", ["move \(Int(visible.midX)) \(Int(visible.midY))"])
+        await pause(0.2)
+        let probe = NSEvent.mouseLocation
+        guard abs(probe.x - visible.midX) < 2, abs(probe.y - visible.midY) < 2 else {
+            check("input driver moves the pointer", false, "pointer at \(probe)")
+            return
+        }
+        check("input driver moves the pointer", true)
+
+        let dir = try workDir.appending(path: "real-input").creatingDirectory()
+        func file(_ name: String) throws -> URL {
+            let url = dir.appending(path: name)
+            try Data("real input \(name)".utf8).write(to: url)
+            return url
+        }
+        let source = DragSourceWindow(at: NSPoint(x: visible.minX + 40, y: visible.midY - 60))
+        defer { source.close() }
+        let grab = source.grabPoint
+        func shakeOpensShelf(_ label: String, flags: String = "none", shake: Int = 5) async -> ShelfWindowController? {
+            let before = shelves.openShelfCount
+            await drive("\(label)-start", ["flags \(flags)", "down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 140)) \(Int(grab.y + 20))", "sleep 150",
+                                          "shake \(shake)", "sleep 400"])
+            for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
+            return shelves.openShelfCount > before ? shelves.openShelves.last : nil
+        }
+        func drop(on window: ShelfWindowController, _ label: String) async {
+            let target = window.panel.frame
+            await drive(label, ["drag \(Int(target.midX)) \(Int(target.midY))", "sleep 400", "up \(Int(target.midX)) \(Int(target.midY))", "flags none", "sleep 300"])
+            await pause(0.5)
+        }
+        func cancelDrag(_ label: String) async {
+            await drive(label, ["key 53", "sleep 300", "up \(Int(grab.x)) \(Int(grab.y))", "flags none", "sleep 300"])
+            await pause(0.3)
+        }
+
+        // A1 + A2 + E1: shake a real drag, the shelf opens beside the pointer, the drop lands on it
+        source.items = .files([try file("Shaken.txt")])
+        if let shelf = await shakeOpensShelf("shake") {
+            check("real shake opens a shelf", true)
+            check("shelf not under the pointer", !shelf.panel.frame.contains(NSEvent.mouseLocation), "\(shelf.panel.frame) vs \(NSEvent.mouseLocation)")
+            await capture("70-real-shake")
+            await drop(on: shelf, "shake-drop")
+            check("real drop adds the file", shelf.model.shelf.items.first?.name == "Shaken.txt", shelf.model.shelf.items.map(\.name).joined(separator: ","))
+        } else {
+            check("real shake opens a shelf", false)
+            await cancelDrag("shake-cancel")
+        }
+        shelves.closeAll()
+
+        // A3: modifier-key activation (shake off, hold ⇧)
+        app.settingsStore.update { $0.shakeEnabled = false; $0.modifierActivationEnabled = true; $0.activationModifier = .shift }
+        await pause(0.3)
+        let modifierShelf = await shakeOpensShelf("modifier", flags: "shift", shake: 0)
+        check("holding ⇧ while dragging opens a shelf", modifierShelf != nil)
+        // C11: Esc cancels the drag; nothing is dropped anywhere
+        await cancelDrag("modifier-cancel")
+        check("Esc cancels the drag", modifierShelf?.model.shelf.items.isEmpty ?? true)
+        shelves.closeAll()
+
+        // A7: no shelf while dragging from an ignored app
+        app.settingsStore.update { $0.shakeEnabled = true; $0.modifierActivationEnabled = false; $0.ignoredApplications = [Bundle.main.bundleIdentifier ?? ""] }
+        await pause(0.3)
+        let ignored = await shakeOpensShelf("ignored")
+        check("ignored app does not open shelves", ignored == nil)
+        await cancelDrag("ignored-cancel")
+        shelves.closeAll()
+        app.settingsStore.update { $0.ignoredApplications = [] }
+
+        // A8: triggers keep working after the Dock restarts
+        let dock = Process()
+        dock.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        dock.arguments = ["Dock"]
+        try? dock.run()
+        dock.waitUntilExit()
+        await pause(4)
+        let afterDock = await shakeOpensShelf("after-dock")
+        check("shake works after the Dock restarts", afterDock != nil)
+        await cancelDrag("after-dock-cancel")
+        shelves.closeAll()
+
+        // H6 + E1: a file promise (as Mail, Photos or a browser image provides) arrives on the shelf
+        source.items = .promise(name: "Promised Photo.txt", contents: Data("promised".utf8))
+        if let shelf = await shakeOpensShelf("promise") {
+            await drop(on: shelf, "promise-drop")
+            for _ in 0..<40 where shelf.model.shelf.items.isEmpty { await pause(0.1) }
+            let item = shelf.model.shelf.items.first
+            check("promised file received", item?.name == "Promised Photo.txt" && item.map { fm.fileExists(atPath: $0.url.path) } == true,
+                  item?.name ?? "nil")
+        } else {
+            check("promised file received", false, "no shelf")
+            await cancelDrag("promise-cancel")
+        }
+        shelves.closeAll()
+
+        // D4: the grabber shows on hover; dragging the background moves the shelf
+        let moving = shelves.showShelf(near: NSPoint(x: visible.midX, y: visible.midY))
+        await pause(0.4)
+        let frame = moving.panel.frame
+        await drive("hover", ["move \(Int(frame.midX)) \(Int(frame.midY))", "sleep 300"])
+        check("grabber shows on hover", moving.model.isHovered)
+        let handle = NSPoint(x: frame.minX + 50, y: frame.maxY - 22)
+        await drive("move-shelf", ["down \(Int(handle.x)) \(Int(handle.y))", "drag \(Int(handle.x + 90)) \(Int(handle.y - 40))", "sleep 200",
+                                   "up \(Int(handle.x + 90)) \(Int(handle.y - 40))", "move \(Int(visible.minX + 5)) \(Int(visible.minY + 5))", "sleep 300"])
+        check("dragging the background moves the shelf", abs(moving.panel.frame.minX - frame.minX - 90) < 20, "\(frame) → \(moving.panel.frame)")
+        check("grabber hides when the pointer leaves", !moving.model.isHovered)
+        shelves.closeAll()
+
+        try await dragOutScenarios(visible: visible)
+    }
+
+    /// F1–F6: drags out of a shelf into Finder windows on the same and on another volume.
+    private func dragOutScenarios(visible: NSRect) async throws {
+        let base = try workDir.appending(path: "drag-out").creatingDirectory()
+        let sameVolume = try base.appending(path: "Same Volume").creatingDirectory()
+        guard let finder = await openFinderWindow(on: sameVolume) else {
+            check("Finder window for drag-out", false, "no Finder window found")
+            return
+        }
+        func stackPoint(_ shelf: ShelfWindowController) -> NSPoint {
+            let r = shelf.stackScreenRect
+            return NSPoint(x: r.midX, y: r.midY)
+        }
+        func dragOut(_ shelf: ShelfWindowController, to target: NSRect, flags: String, _ label: String, from: NSPoint? = nil) async {
+            let start = from ?? stackPoint(shelf)
+            await drive(label, ["down \(Int(start.x)) \(Int(start.y))", "drag \(Int(start.x + 20)) \(Int(start.y - 10))", "flags \(flags)",
+                                "drag \(Int(target.midX)) \(Int(target.midY))", "sleep 500", "up \(Int(target.midX)) \(Int(target.midY))",
+                                "flags none", "sleep 800"])
+            await pause(1.0)
+        }
+        func freshShelf(_ names: [String]) throws -> (ShelfWindowController, [URL]) {
+            let shelf = shelves.showShelf(near: NSPoint(x: visible.maxX - 220, y: visible.midY))
+            let urls = try names.map { name -> URL in
+                let url = base.appending(path: name)
+                try Data(name.utf8).write(to: url)
+                return url
+            }
+            shelf.add(urls.map(DropReader.fileItem(for:)), at: nil)
+            return (shelf, urls)
+        }
+
+        // F2 + F4: same volume → Finder moves the file; the emptied shelf closes
+        var (shelf, urls) = try freshShelf(["Moved.txt"])
+        await pause(0.4)
+        await dragOut(shelf, to: finder, flags: "none", "move-out")
+        check("drag to a folder on the same volume moves", fm.fileExists(atPath: sameVolume.appending(path: "Moved.txt").path) && !fm.fileExists(atPath: urls[0].path))
+        check("shelf closes after moving everything", shelves.window(for: shelf.model.shelf.id) == nil)
+
+        // F2: ⌥ forces a copy; the shelf keeps the item
+        (shelf, urls) = try freshShelf(["Copied.txt"])
+        await pause(0.4)
+        await dragOut(shelf, to: finder, flags: "option", "copy-out")
+        check("⌥-drag copies", fm.fileExists(atPath: sameVolume.appending(path: "Copied.txt").path) && fm.fileExists(atPath: urls[0].path))
+        check("shelf keeps items after a copy", shelf.model.shelf.items.count == 1)
+        shelves.closeAll()
+
+        // F5: ⇧ at the drop keeps the shelf open (Keep Open) even though the file moved
+        (shelf, urls) = try freshShelf(["Kept.txt"])
+        await pause(0.4)
+        await dragOut(shelf, to: finder, flags: "shift", "keep-open-out")
+        check("⇧ keeps the shelf open after a move", shelves.window(for: shelf.model.shelf.id) != nil && !shelf.model.shelf.items.isEmpty)
+        shelves.closeAll()
+
+        // F6 / C11: Esc during a drag out cancels it; the file stays put
+        (shelf, urls) = try freshShelf(["Stays.txt"])
+        await pause(0.4)
+        let start = stackPoint(shelf)
+        await drive("esc-out", ["down \(Int(start.x)) \(Int(start.y))", "drag \(Int(start.x - 120)) \(Int(start.y - 60))", "sleep 200",
+                                "key 53", "sleep 400", "up \(Int(start.x - 120)) \(Int(start.y - 60))", "sleep 600"])
+        await pause(0.5)
+        check("Esc cancels a drag out", fm.fileExists(atPath: urls[0].path) && shelf.model.shelf.items.count == 1)
+        shelves.closeAll()
+
+        // E7 + F1: ⌘-click two items in the detail view and drag just the selection out
+        (shelf, urls) = try freshShelf(["Sel A.txt", "Sel B.txt", "Sel C.txt"])
+        shelf.showDetail(true)
+        await pause(0.8)
+        if let collection = shelf.detailCollection.collectionView,
+           let a = collection.item(at: IndexPath(item: 0, section: 0))?.view, let c = collection.item(at: IndexPath(item: 2, section: 0))?.view,
+           let window = collection.window {
+            func center(_ v: NSView) -> NSPoint { window.convertPoint(toScreen: v.convert(NSPoint(x: v.bounds.midX, y: v.bounds.midY), to: nil)) }
+            let pa = center(a), pc = center(c)
+            await drive("select", ["click \(Int(pa.x)) \(Int(pa.y))", "flags command", "click \(Int(pc.x)) \(Int(pc.y))", "flags none", "sleep 200"])
+            check("⌘-click selects several items", shelf.model.selection.count == 2, "\(shelf.model.selection.count)")
+            await dragOut(shelf, to: finder, flags: "option", "selection-out", from: pa)
+            let copied = ["Sel A.txt", "Sel C.txt"].filter { fm.fileExists(atPath: sameVolume.appending(path: $0).path) }
+            check("dragging a selection drags only those items", copied.count == 2 && !fm.fileExists(atPath: sameVolume.appending(path: "Sel B.txt").path),
+                  copied.joined(separator: ","))
+        } else {
+            check("detail grid cells", false)
+        }
+        shelves.closeAll()
+
+        // F2 across volumes: Finder copies, the shelf keeps the item, the original stays (F7)
+        if let volume = attachTestVolume(base) {
+            defer { detachTestVolume(volume) }
+            if let other = await openFinderWindow(on: volume) {
+                (shelf, urls) = try freshShelf(["Other Volume.txt"])
+                await pause(0.4)
+                await dragOut(shelf, to: other, flags: "none", "volume-out")
+                check("drag to another volume copies", fm.fileExists(atPath: volume.appending(path: "Other Volume.txt").path) && fm.fileExists(atPath: urls[0].path))
+                check("shelf keeps items copied to another volume", shelf.model.shelf.items.count == 1)
+                shelves.closeAll()
+            } else {
+                check("Finder window on the test volume", false)
+            }
+        } else {
+            print("SELFTEST SKIP cross-volume drag (could not attach a disk image)")
+        }
+        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.hide()
+    }
+
+    /// Opens `folder` in Finder and returns the new window's frame in Cocoa coordinates.
+    private func openFinderWindow(on folder: URL) async -> NSRect? {
+        func finderWindows() -> [NSRect] {
+            let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+            let height = NSScreen.screens.first?.frame.height ?? 0
+            return list.compactMap { info in
+                guard info[kCGWindowOwnerName as String] as? String == "Finder", (info[kCGWindowLayer as String] as? Int) == 0,
+                      let b = info[kCGWindowBounds as String] as? [String: Double], (b["Width"] ?? 0) > 300 else { return nil }
+                return NSRect(x: b["X"]!, y: height - b["Y"]! - b["Height"]!, width: b["Width"]!, height: b["Height"]!)
+            }
+        }
+        let before = Set(finderWindows().map { "\($0)" })
+        NSWorkspace.shared.open(folder)
+        for _ in 0..<40 {
+            await pause(0.2)
+            if let window = finderWindows().first(where: { !before.contains("\($0)") }) {
+                await pause(0.6)
+                // Drop into the lower part of the window's content area, away from the toolbar.
+                return NSRect(x: window.minX + 40, y: window.minY + 40, width: window.width - 80, height: window.height * 0.5)
+            }
+        }
+        return finderWindows().first
+    }
+
+    private func attachTestVolume(_ base: URL) -> URL? {
+        let image = base.appending(path: "StashTest.dmg")
+        func run(_ args: [String]) -> String? {
+            let p = Process(), pipe = Pipe()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+            p.arguments = args
+            p.standardOutput = pipe
+            p.standardError = Pipe()
+            guard (try? p.run()) != nil else { return nil }
+            p.waitUntilExit()
+            return p.terminationStatus == 0 ? String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self) : nil
+        }
+        guard run(["create", "-size", "8m", "-fs", "HFS+", "-volname", "StashTest", "-ov", image.path]) != nil,
+              let out = run(["attach", image.path, "-nobrowse", "-noverify", "-noautoopen"]),
+              let line = out.split(whereSeparator: \.isNewline).last(where: { $0.contains("/Volumes/") }),
+              let start = line.range(of: "/Volumes/")?.lowerBound
+        else { return nil }
+        let mount = String(line[start...])
+        return URL(fileURLWithPath: mount.trimmingCharacters(in: .whitespaces), isDirectory: true)
+    }
+
+    private func detachTestVolume(_ volume: URL) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+        p.arguments = ["detach", volume.path, "-force"]
+        try? p.run()
+        p.waitUntilExit()
+    }
+}
+
+/// A small window that starts real drag sessions with files or a file promise, like Finder or Mail.
+@MainActor
+final class DragSourceWindow: NSWindow {
+    enum Items { case files([URL]), promise(name: String, contents: Data) }
+    var items: Items = .files([]) { didSet { sourceView.items = items } }
+    private let sourceView = DragSourceView()
+
+    init(at origin: NSPoint) {
+        super.init(contentRect: NSRect(origin: origin, size: NSSize(width: 120, height: 120)), styleMask: [.titled],
+                   backing: .buffered, defer: false)
+        title = "Drag Source"
+        isReleasedWhenClosed = false
+        contentView = sourceView
+        orderFrontRegardless()
+    }
+
+    var grabPoint: NSPoint { NSPoint(x: frame.midX, y: frame.minY + 50) }
+}
+
+@MainActor
+final class DragSourceView: NSView, NSDraggingSource, NSFilePromiseProviderDelegate {
+    var items: DragSourceWindow.Items = .files([])
+    private var started = false
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.systemBlue.withAlphaComponent(0.25).setFill()
+        bounds.fill()
+    }
+
+    override func mouseDown(with event: NSEvent) { started = false }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard !started else { return }
+        started = true
+        let writers: [NSPasteboardWriting]
+        switch items {
+        case .files(let urls): writers = urls.map { $0 as NSURL }
+        case .promise(let name, _):
+            let provider = NSFilePromiseProvider(fileType: "public.plain-text", delegate: self)
+            provider.userInfo = name
+            writers = [provider]
+        }
+        let dragItems = writers.map { writer -> NSDraggingItem in
+            let item = NSDraggingItem(pasteboardWriter: writer)
+            item.setDraggingFrame(NSRect(x: 30, y: 30, width: 60, height: 60), contents: NSImage(systemSymbolName: "doc", accessibilityDescription: nil))
+            return item
+        }
+        beginDraggingSession(with: dragItems, event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .generic]
+    }
+
+    nonisolated func filePromiseProvider(_ provider: NSFilePromiseProvider, fileNameForType fileType: String) -> String {
+        provider.userInfo as? String ?? "Promised.txt"
+    }
+
+    nonisolated func filePromiseProvider(_ provider: NSFilePromiseProvider, writePromiseTo url: URL,
+                                         completionHandler: @escaping (Error?) -> Void) {
+        do { try Data("promised".utf8).write(to: url); completionHandler(nil) } catch { completionHandler(error) }
+    }
+}
+#endif

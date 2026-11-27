@@ -17,7 +17,13 @@ final class ShelfHostView: NSView {
         super.init(frame: frame)
         registerForDraggedTypes(DropReader.acceptedTypes)
         addSubview(stackDragView)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                       owner: self, userInfo: nil))
     }
+
+    // D4: show the grabber while the pointer is over the shelf.
+    override func mouseEntered(with event: NSEvent) { controller?.model.isHovered = true }
+    override func mouseExited(with event: NSEvent) { controller?.model.isHovered = false }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }

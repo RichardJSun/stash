@@ -55,10 +55,10 @@ final class MonitoringController {
 
     // MARK: Built-in capture (K5)
 
-    func capture(_ mode: ScreenshotSettings.Mode) {
+    func capture(_ mode: ScreenshotSettings.Mode, requestAccess: Bool = true) {
         let settings = app.settings.screenshots
         guard settings.enabled else { return }
-        if !ScreenshotCapture.hasScreenRecordingAccess { ScreenshotCapture.requestScreenRecordingAccess() }
+        if requestAccess, !ScreenshotCapture.hasScreenRecordingAccess { ScreenshotCapture.requestScreenRecordingAccess() }
         Task { @MainActor in
             do {
                 guard let url = try await ScreenshotCapture.capture(mode, settings: settings) else { return }

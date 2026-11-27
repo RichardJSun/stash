@@ -26,6 +26,8 @@ final class SelfTest {
     let fm = FileManager.default
     let workDir: URL
     let captureDir: URL?
+    /// scripts/ci/self-test.sh can post real input for us (`--input-driver`).
+    var inputDriver = false
 
     init(app: AppController, captureDir: URL?) {
         self.app = app
@@ -95,6 +97,8 @@ final class SelfTest {
             try await settingsScenarios()
             shelves.closeAll()
             try await pendingRowScenarios()
+            shelves.closeAll()
+            try await realInputScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
@@ -663,16 +667,27 @@ final class SelfTest {
         await pause(0.3)
         check("monitors stopped", app.monitoring.monitor.watchedCount == 0)
 
-        // Built-in capture (K5): only where the runner grants Screen Recording.
-        if ScreenshotCapture.hasScreenRecordingAccess {
-            var s = ScreenshotSettings()
-            s.enabled = true
-            s.saveFolder = shots.path
-            let url = try await ScreenshotCapture.capture(.screen, settings: s)
-            check("capture entire screen", url.map { fm.fileExists(atPath: $0.path) } == true)
-        } else {
-            print("SELFTEST SKIP capture entire screen (no Screen Recording permission on this runner)")
+        // Built-in capture (K5, B7). Without Screen Recording permission macOS still writes the image
+        // (desktop only), which is enough to check the pipeline: file, format, shelf, clipboard.
+        print("SELFTEST INFO screen recording access: \(ScreenshotCapture.hasScreenRecordingAccess)")
+        var s = ScreenshotSettings()
+        s.enabled = true
+        s.saveFolder = shots.path
+        s.format = .jpg
+        s.copyToClipboard = true
+        let captured = try await ScreenshotCapture.capture(.screen, settings: s)
+        check("capture entire screen", captured.map { fm.fileExists(atPath: $0.path) && $0.pathExtension == "jpg" } == true,
+              captured?.path ?? "nil")
+        check("capture copied to clipboard", NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil))
+        app.settingsStore.update {
+            $0.screenshots = s
+            $0.globalShortcuts[.captureScreen]?.enabled = true
         }
+        check("capture shortcut registered when enabled", app.registeredShortcuts.contains(.captureScreen))
+        app.monitoring.capture(.screen, requestAccess: false)  // what the shortcut runs, minus the permission prompt
+        for _ in 0..<40 where shelves.openShelfCount == 0 { await pause(0.1) }
+        check("capture shortcut shows the screenshot in a shelf", shelves.openShelves.last?.model.shelf.items.first?.url.pathExtension == "jpg")
+        shelves.closeAll()
         check("system screenshot folder resolves", fm.fileExists(atPath: FolderMonitor.systemScreenshotFolder.path))
     }
 

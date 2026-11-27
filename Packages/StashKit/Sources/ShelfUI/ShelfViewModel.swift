@@ -44,6 +44,8 @@ public final class ShelfViewModel {
     public var isDropTargeted = false
     /// The shelf is the key window and receives shelf shortcuts (pulsing grabber, 5.2).
     public var isActive = false
+    /// The pointer is over the shelf: the grabber shows that it can be moved (D4).
+    public var isHovered = false
     /// Number shown while "Select Shelf" (⌥⇧S) is choosing a shelf (B3).
     public var selectionNumber: Int?
     public var dockedEdge: ShelfGeometry.Edge?

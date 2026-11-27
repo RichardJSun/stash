@@ -1,0 +1,98 @@
+// Posts real mouse and keyboard events for the self-test (CI only). The CI shell may post input
+// events; the app under test may not, so the app writes a script and scripts/ci/self-test.sh runs it.
+//
+// Usage: drive <script-file>. One command per line, coordinates in Cocoa screen space (origin at the
+// bottom left of the main display):
+//   move X Y            pointer to X,Y
+//   down X Y / up X Y   left button
+//   drag X Y            dragged to X,Y in small steps (button must be down)
+//   shake N             N quick left-right swings around the current point while dragging
+//   click X Y           down + up
+//   flags LIST          held modifiers for following events: shift,option,command,control or none
+//   key CODE            key down + up (e.g. 53 = Esc)
+//   sleep MS
+import AppKit
+import CoreGraphics
+
+let height = CGDisplayBounds(CGMainDisplayID()).height
+var flags: CGEventFlags = []
+var position = CGEvent(source: nil)?.location ?? .zero
+var buttonDown = false
+let source = CGEventSource(stateID: .hidSystemState)
+
+func cg(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: height - y) }
+
+func post(_ type: CGEventType, at point: CGPoint) {
+    guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point, mouseButton: .left) else { return }
+    event.flags = flags
+    if type == .leftMouseDown || type == .leftMouseUp { event.setIntegerValueField(.mouseEventClickState, value: 1) }
+    event.post(tap: .cghidEventTap)
+    position = point
+}
+
+func glide(to target: CGPoint, step: Double = 8, delay: useconds_t = 6_000) {
+    let dx = target.x - position.x, dy = target.y - position.y
+    let n = max(1, Int((hypot(dx, dy) / step).rounded(.up)))
+    let start = position
+    for i in 1...n {
+        let t = Double(i) / Double(n)
+        post(buttonDown ? .leftMouseDragged : .mouseMoved, at: CGPoint(x: start.x + dx * t, y: start.y + dy * t))
+        usleep(delay)
+    }
+}
+
+func setFlags(_ list: String) {
+    var f: CGEventFlags = []
+    for name in list.split(separator: ",") {
+        switch name {
+        case "shift": f.insert(.maskShift)
+        case "option": f.insert(.maskAlternate)
+        case "command": f.insert(.maskCommand)
+        case "control": f.insert(.maskControl)
+        default: break
+        }
+    }
+    flags = f
+    // Tell the system about the modifier change, as a real key press would.
+    CGEvent(source: source)?.then { $0.type = .flagsChanged; $0.flags = f; $0.post(tap: .cghidEventTap) }
+}
+
+extension CGEvent { func then(_ body: (CGEvent) -> Void) { body(self) } }
+
+guard CommandLine.arguments.count > 1, let script = try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8) else {
+    FileHandle.standardError.write(Data("usage: drive <script-file>\n".utf8)); exit(2)
+}
+for line in script.split(whereSeparator: \.isNewline) {
+    let parts = line.split(separator: " ").map(String.init)
+    guard let command = parts.first else { continue }
+    let n = parts.dropFirst().compactMap(Double.init)
+    switch command {
+    case "move" where n.count == 2: glide(to: cg(n[0], n[1]), step: 40, delay: 2_000)
+    case "down" where n.count == 2:
+        post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)
+        post(.leftMouseDown, at: cg(n[0], n[1])); buttonDown = true; usleep(80_000)
+    case "up" where n.count == 2:
+        post(.leftMouseUp, at: cg(n[0], n[1])); buttonDown = false; usleep(80_000)
+    case "drag" where n.count == 2: glide(to: cg(n[0], n[1]))
+    case "click" where n.count == 2:
+        post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)
+        post(.leftMouseDown, at: cg(n[0], n[1])); usleep(60_000)
+        post(.leftMouseUp, at: cg(n[0], n[1])); usleep(120_000)
+    case "shake" where n.count == 1:
+        let center = position
+        for _ in 0..<Int(n[0]) {
+            glide(to: CGPoint(x: center.x + 70, y: center.y), step: 14, delay: 4_000)
+            glide(to: CGPoint(x: center.x - 70, y: center.y), step: 14, delay: 4_000)
+        }
+        glide(to: center, step: 14, delay: 4_000)
+    case "flags": setFlags(parts.count > 1 ? parts[1] : "none")
+    case "key" where n.count == 1:
+        let code = CGKeyCode(n[0])
+        for down in [true, false] {
+            CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)?.then { $0.flags = flags; $0.post(tap: .cghidEventTap) }
+            usleep(40_000)
+        }
+    case "sleep" where n.count == 1: usleep(useconds_t(n[0] * 1000))
+    default: FileHandle.standardError.write(Data("drive: bad line '\(line)'\n".utf8))
+    }
+}

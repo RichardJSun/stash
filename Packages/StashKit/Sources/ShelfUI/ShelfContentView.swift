@@ -166,7 +166,8 @@ struct Grabber: View {
             Capsule()
                 .fill(model.isActive ? Color.accentColor : .secondary.opacity(0.5))
                 .frame(width: 28, height: 4)
-                .opacity(model.isActive && pulse ? 0.45 : 1)
+                .opacity(model.isActive && pulse ? 0.45 : (model.isActive || model.isHovered ? 1 : 0))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.isHovered)
         }
         .onChange(of: model.isActive, initial: true) { _, active in
             guard active, !reduceMotion else { pulse = false; return }

@@ -19,7 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if args.contains("--self-test") {
             let capture = args.firstIndex(of: "--capture-dir").map { URL(fileURLWithPath: args[$0 + 1]) }
             Task { @MainActor in
-                let failures = await SelfTest(app: app, captureDir: capture).run()
+                let test = SelfTest(app: app, captureDir: capture)
+                test.inputDriver = args.contains("--input-driver")
+                let failures = await test.run()
                 exit(failures)
             }
         }

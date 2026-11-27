@@ -122,13 +122,17 @@ final class AppController {
 
     // MARK: Global shortcuts (B1–B7)
 
+    /// Global shortcuts currently registered with the system.
+    private(set) var registeredShortcuts: Set<GlobalShortcut> = []
+
     private func registerHotKeys() {
         let center = HotKeyCenter.shared
         center.unregisterAll()
+        registeredShortcuts = []
         let captureShortcuts: Set<GlobalShortcut> = [.captureScreen, .captureWindow, .captureArea]
         for (shortcut, binding) in settings.globalShortcuts where binding.enabled {
             if captureShortcuts.contains(shortcut), !settings.screenshots.enabled { continue }
-            center.register(binding.combo) { [weak self] in self?.perform(shortcut) }
+            if center.register(binding.combo, handler: { [weak self] in self?.perform(shortcut) }) { registeredShortcuts.insert(shortcut) }
         }
     }
 
