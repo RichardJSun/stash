@@ -141,7 +141,6 @@ extension SelfTest {
 
         try await dragOutScenarios(visible: visible)
         await shareExtensionScenario()
-        await widgetGalleryExploration(visible: visible)
     }
 
     /// N1: "Add to Stash" from the system Share menu runs the real extension, which hands the file
@@ -174,33 +173,9 @@ extension SelfTest {
         shelves.closeAll()
     }
 
-    /// N4/N5 groundwork: open the desktop widget gallery through "Edit Widgets…" and record it.
-    private func widgetGalleryExploration(visible: NSRect) async {
-        run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.widgets"])
-        guard let dir = captureDir else { return }
-        // "Edit Widgets…" is in the desktop's own menu: close Finder's windows (⌥⌘W), right-click the desktop.
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
-        await pause(0.6)
-        let spot = NSPoint(x: visible.maxX - 160, y: visible.midY)
-        await drive("desktop-menu", ["flags command,option", "key 13", "flags none", "sleep 800",
-                                     "rclick \(Int(spot.x)) \(Int(spot.y))", "sleep 800"])
-        await capture("72-desktop-menu")
-        // Open menus select by typing: pick "Edit Widgets…" and confirm.
-        await drive("edit-widgets", ["type Edit Widgets", "sleep 300", "key 36", "sleep 1000"])
-        await capture("73-widget-gallery-1s")
-        await pause(2)
-        await capture("73-widget-gallery-3s")
-        await pause(3)
-        await capture("73-widget-gallery-6s")
-        let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
-            .filter { $0.localizedCaseInsensitiveContains("widget") || $0.localizedCaseInsensitiveContains("notification") || $0.contains("dock") || $0.contains("WindowManager") }
-        print("SELFTEST INFO widget hosts running: \(running.joined(separator: ", "))")
-        for name in ["com.apple.dock", "WindowManager", "notificationcenterui", "widget"] {
-            await drive("gallery-ax-\(name)", ["axdumpname \(name) \(dir.appending(path: "gallery-ax-\(name)").path)"])
-        }
-        print("SELFTEST INFO widget gallery exploration recorded")
-        await drive("gallery-close", ["key 53", "sleep 500"])
-    }
+    // N4/N5: the runner's desktop never opens the widget gallery ("Edit Widgets…" does nothing there and
+    // its hosts expose no accessibility tree), so adding widgets and controls is checked on a real Mac.
+    // Registration of the extension is checked by the CI probe step (pluginkit).
 
     /// The centre of the first element titled `label` in apps whose bundle ID contains `app`.
     func axCenter(of label: String, in app: String) async -> NSPoint? {
