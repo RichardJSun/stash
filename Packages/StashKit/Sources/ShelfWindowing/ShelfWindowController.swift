@@ -99,6 +99,19 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         owner?.shelfDidChange(self)
     }
 
+    /// Puts the keyboard in the form's first editable text field (Q4).
+    @discardableResult
+    public func focusFirstField() -> Bool {
+        guard model.activeForm != nil, let root = panel.contentView else { return false }
+        func firstField(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable, !field.isHidden { return field }
+            for sub in view.subviews { if let f = firstField(in: sub) { return f } }
+            return nil
+        }
+        guard let field = firstField(in: root) else { return false }
+        return panel.makeFirstResponder(field)
+    }
+
     public func setKeepInOwnSpace(_ value: Bool) {
         model.shelf.keepInOwnSpace = value
         applySettings()
@@ -119,6 +132,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         // the SwiftUI content becomes first responder, which lets the form focus its first field.
         panel.makeKey()
         if let hosting { panel.makeFirstResponder(hosting) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.focusFirstField() }
         model.activeForm = form
         host.layoutStackOverlay(collapsed: false)
         let size = form.preferredSize

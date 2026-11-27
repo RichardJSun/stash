@@ -232,6 +232,7 @@ extension SelfTest {
                 responders.append(ObjectIdentifier(field))
             }
         }
+        print("SELFTEST INFO focus first field: \(formShelf.focusFirstField())")
         noteResponder()
         print("SELFTEST INFO form focus: key=\(formShelf.panel.isKeyWindow) responder=\(formShelf.panel.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
         for i in 0..<3 {

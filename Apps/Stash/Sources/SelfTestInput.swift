@@ -185,7 +185,7 @@ extension SelfTest {
         await drive("desktop-menu", ["flags command,option", "key 13", "flags none", "sleep 800",
                                      "rclick \(Int(spot.x)) \(Int(spot.y))", "sleep 800"])
         await capture("72-desktop-menu")
-        guard let item = await axCenter(of: "Edit Widgets*", in: "com.apple.finder") else {
+        guard let item = await axCenter(of: "Edit Widgets*", in: "any") else {
             print("SELFTEST INFO no Edit Widgets item")
             await drive("desktop-menu-close", ["key 53"])
             return

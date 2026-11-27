@@ -139,7 +139,7 @@ for line in script.split(whereSeparator: \.isNewline) {
         for (i, app) in pids.enumerated() { axDump(pid: app.processIdentifier, to: parts[2] + ".\(i)-\(app.bundleIdentifier ?? "?")") }
     case "axframe" where parts.count >= 4:
         let label = parts[2...(parts.count - 2)].joined(separator: " ")
-        let apps = NSWorkspace.shared.runningApplications.filter { ($0.bundleIdentifier ?? "").contains(parts[1]) }
+        let apps = NSWorkspace.shared.runningApplications.filter { parts[1] == "any" || ($0.bundleIdentifier ?? "").contains(parts[1]) }
         var found: String?
         func search(_ e: AXUIElement, depth: Int) {
             guard found == nil, depth < 40 else { return }
