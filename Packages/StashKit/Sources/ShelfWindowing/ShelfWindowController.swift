@@ -37,6 +37,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         host = ShelfHostView(frame: NSRect(origin: .zero, size: frame.size))
         glass = ShelfGlassView(frame: host.bounds)
         super.init()
+        panel.title = "Shelf"
 
         glass.autoresizingMask = [.width, .height]
         let hosting = NSHostingView(rootView: ShelfContentView(model: model))

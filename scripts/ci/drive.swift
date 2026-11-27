@@ -12,6 +12,7 @@
 //   key CODE            key down + up (e.g. 53 = Esc)
 //   sleep MS
 //   rclick X Y          right click
+//   axframe NAME LABEL FILE  frame (x y w h, top-left origin) of the first element titled LABEL in apps matching NAME
 //   axdumpname NAME FILE  like axdump, for every running process whose name contains NAME
 //   axdump PID FILE     write PID's accessibility tree (window, role, label, help per line), as VoiceOver reads it
 import AppKit
@@ -129,6 +130,27 @@ for line in script.split(whereSeparator: \.isNewline) {
     case "axdumpname" where parts.count == 3:
         let pids = NSWorkspace.shared.runningApplications.filter { ($0.localizedName ?? "").contains(parts[1]) || ($0.bundleIdentifier ?? "").contains(parts[1]) }
         for (i, app) in pids.enumerated() { axDump(pid: app.processIdentifier, to: parts[2] + ".\(i)-\(app.bundleIdentifier ?? "?")") }
+    case "axframe" where parts.count >= 4:
+        let label = parts[2...(parts.count - 2)].joined(separator: " ")
+        let apps = NSWorkspace.shared.runningApplications.filter { ($0.bundleIdentifier ?? "").contains(parts[1]) }
+        var found: String?
+        func search(_ e: AXUIElement, depth: Int) {
+            guard found == nil, depth < 40 else { return }
+            for attr in [kAXTitleAttribute, kAXDescriptionAttribute, kAXFilenameAttribute, kAXValueAttribute] where axString(e, attr) == label {
+                var pos: CFTypeRef?, size: CFTypeRef?
+                AXUIElementCopyAttributeValue(e, kAXPositionAttribute as CFString, &pos)
+                AXUIElementCopyAttributeValue(e, kAXSizeAttribute as CFString, &size)
+                var p = CGPoint.zero, s = CGSize.zero
+                if let pos { AXValueGetValue(pos as! AXValue, .cgPoint, &p) }
+                if let size { AXValueGetValue(size as! AXValue, .cgSize, &s) }
+                if s.width > 0 { found = "\(p.x) \(p.y) \(s.width) \(s.height)"; return }
+            }
+            var children: CFTypeRef?
+            AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &children)
+            for child in (children as? [AXUIElement]) ?? [] { search(child, depth: depth + 1) }
+        }
+        for app in apps { search(AXUIElementCreateApplication(app.processIdentifier), depth: 0) }
+        try? (found ?? "").write(toFile: parts[parts.count - 1], atomically: true, encoding: .utf8)
     case "rclick" where n.count == 2:
         post(.mouseMoved, at: cg(n[0], n[1])); usleep(50_000)
         for type in [CGEventType.rightMouseDown, .rightMouseUp] {

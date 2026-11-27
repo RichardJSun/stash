@@ -39,9 +39,17 @@ extension SelfTest {
             try Data("real input \(name)".utf8).write(to: url)
             return url
         }
-        let source = DragSourceWindow(at: NSPoint(x: visible.minX + 40, y: visible.midY - 60))
+        // Drags start in Finder, as they do for users: the global drag monitor only sees other apps'
+        // drags (a drag that starts inside Stash is tracked by its own session).
+        let sourceFolder = try dir.appending(path: "Source").creatingDirectory()
+        _ = try sourceFolder.appending(path: "Shaken.txt").writing("shake me")
+        guard await openFinderWindow(on: sourceFolder) != nil, let icon = await finderIcon("Shaken.txt") else {
+            check("Finder icon to drag from", false)
+            return
+        }
+        var grab = icon
+        let source = DragSourceWindow(at: NSPoint(x: visible.minX + 40, y: visible.minY + 60))
         defer { source.close() }
-        let grab = source.grabPoint
         func shakeOpensShelf(_ label: String, flags: String = "none", shake: Int = 5) async -> ShelfWindowController? {
             let before = shelves.openShelfCount
             await drive("\(label)-start", ["flags \(flags)", "down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 140)) \(Int(grab.y + 20))", "sleep 150",
@@ -60,7 +68,6 @@ extension SelfTest {
         }
 
         // A1 + A2 + E1: shake a real drag, the shelf opens beside the pointer, the drop lands on it
-        source.items = .files([try file("Shaken.txt")])
         if let shelf = await shakeOpensShelf("shake") {
             check("real shake opens a shelf", true)
             check("shelf not under the pointer", !shelf.panel.frame.contains(NSEvent.mouseLocation), "\(shelf.panel.frame) vs \(NSEvent.mouseLocation)")
@@ -84,7 +91,7 @@ extension SelfTest {
         shelves.closeAll()
 
         // A7: no shelf while dragging from an ignored app
-        app.settingsStore.update { $0.shakeEnabled = true; $0.modifierActivationEnabled = false; $0.ignoredApplications = [Bundle.main.bundleIdentifier ?? ""] }
+        app.settingsStore.update { $0.shakeEnabled = true; $0.modifierActivationEnabled = false; $0.ignoredApplications = ["com.apple.finder"] }
         await pause(0.3)
         let ignored = await shakeOpensShelf("ignored")
         check("ignored app does not open shelves", ignored == nil)
@@ -99,23 +106,23 @@ extension SelfTest {
         try? dock.run()
         dock.waitUntilExit()
         await pause(4)
+        if let moved = await finderIcon("Shaken.txt") { grab = moved }
         let afterDock = await shakeOpensShelf("after-dock")
         check("shake works after the Dock restarts", afterDock != nil)
         await cancelDrag("after-dock-cancel")
         shelves.closeAll()
 
-        // H6 + E1: a file promise (as Mail, Photos or a browser image provides) arrives on the shelf
+        // H6 + E1: a file promise (as Mail, Photos or a browser image provides) dropped on a shelf
         source.items = .promise(name: "Promised Photo.txt", contents: Data("promised".utf8))
-        if let shelf = await shakeOpensShelf("promise") {
-            await drop(on: shelf, "promise-drop")
-            for _ in 0..<40 where shelf.model.shelf.items.isEmpty { await pause(0.1) }
-            let item = shelf.model.shelf.items.first
-            check("promised file received", item?.name == "Promised Photo.txt" && item.map { fm.fileExists(atPath: $0.url.path) } == true,
-                  item?.name ?? "nil")
-        } else {
-            check("promised file received", false, "no shelf")
-            await cancelDrag("promise-cancel")
-        }
+        let promiseShelf = shelves.showShelf(near: NSPoint(x: visible.midX, y: visible.midY))
+        await pause(0.4)
+        let from = source.grabPoint, to = promiseShelf.panel.frame
+        await drive("promise-drop", ["down \(Int(from.x)) \(Int(from.y))", "drag \(Int(from.x + 30)) \(Int(from.y + 20))",
+                                     "drag \(Int(to.midX)) \(Int(to.midY))", "sleep 400", "up \(Int(to.midX)) \(Int(to.midY))", "sleep 500"])
+        for _ in 0..<40 where promiseShelf.model.shelf.items.isEmpty { await pause(0.1) }
+        let promised = promiseShelf.model.shelf.items.first
+        check("promised file received", promised?.name == "Promised Photo.txt" && promised.map { fm.fileExists(atPath: $0.url.path) } == true,
+              promised?.name ?? "nil")
         shelves.closeAll()
 
         // D4: the grabber shows on hover; dragging the background moves the shelf
@@ -256,6 +263,13 @@ extension SelfTest {
         (shelf, urls) = try freshShelf(["Sel A.txt", "Sel B.txt", "Sel C.txt"])
         shelf.showDetail(true)
         await pause(0.8)
+        // Keep the expanded shelf clear of the Finder window it drops into.
+        let detailFrame = shelf.panel.frame
+        let clear = finder.minX - detailFrame.width - 20 > visible.minX
+            ? NSPoint(x: finder.minX - detailFrame.width - 20, y: detailFrame.minY)
+            : NSPoint(x: visible.maxX - detailFrame.width - 10, y: detailFrame.minY)
+        shelf.move(to: NSRect(origin: clear, size: detailFrame.size))
+        await pause(0.4)
         if let collection = shelf.detailCollection.collectionView,
            let a = collection.item(at: IndexPath(item: 0, section: 0))?.view, let c = collection.item(at: IndexPath(item: 2, section: 0))?.view,
            let window = collection.window {
@@ -289,6 +303,20 @@ extension SelfTest {
             print("SELFTEST SKIP cross-volume drag (could not attach a disk image)")
         }
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.hide()
+    }
+
+    /// The centre of `name`'s icon in a Finder window, found through the Accessibility API.
+    func finderIcon(_ name: String) async -> NSPoint? {
+        guard let dir = captureDir else { return nil }
+        let out = dir.appending(path: "axframe.txt")
+        try? fm.removeItem(at: out)
+        await drive("axframe", ["axframe com.apple.finder \(name) \(out.path)"])
+        let v = ((try? String(contentsOf: out, encoding: .utf8)) ?? "").split(separator: " ").compactMap { Double($0) }
+        guard v.count == 4, let height = NSScreen.screens.first?.frame.height else {
+            print("SELFTEST INFO no Finder icon for \(name)")
+            return nil
+        }
+        return NSPoint(x: v[0] + v[2] / 2, y: height - v[1] - v[3] / 2)
     }
 
     /// Opens `folder` in Finder and returns the new window's frame in Cocoa coordinates.

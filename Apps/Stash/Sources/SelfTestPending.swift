@@ -84,7 +84,7 @@ extension SelfTest {
 
         // D16 / Q4: what VoiceOver sees, read through the Accessibility API by the input driver
         if let tree = await accessibilityTree("shelf-ax") {
-            let mine = tree.filter { $0.window.hasPrefix("Shelf") }
+            let mine = tree  // only the shelf is open
             let buttons = mine.filter { $0.role == "AXButton" }
             check("shelf buttons have labels", buttons.count >= 2 && buttons.allSatisfy { !$0.label.isEmpty },
                   buttons.map(\.label).joined(separator: ","))
@@ -216,18 +216,24 @@ extension SelfTest {
         formShelf.panel.makeKey()
         await pause(0.2)
         var responders: [ObjectIdentifier] = []
-        for _ in 0..<3 {
-            if let tab = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-                                          windowNumber: formShelf.panel.windowNumber, context: nil,
-                                          characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48) {
-                formShelf.panel.sendEvent(tab)
-            }
-            await pause(0.15)
+        func noteResponder() {
             // Text fields share one field editor; the field it edits is its delegate.
             if let r = formShelf.panel.firstResponder {
                 let field = (r as? NSTextView)?.delegate.map { $0 as AnyObject } ?? r
                 responders.append(ObjectIdentifier(field))
             }
+        }
+        noteResponder()
+        for i in 0..<3 {
+            if inputDriver {
+                await drive("tab-\(i)", ["key 48", "sleep 150"])  // a real Tab key press
+            } else if let tab = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                 windowNumber: formShelf.panel.windowNumber, context: nil,
+                                                 characters: "\t", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48) {
+                formShelf.panel.sendEvent(tab)
+            }
+            await pause(0.15)
+            noteResponder()
         }
         check("Tab moves focus through form fields", Set(responders).count >= 2, "\(Set(responders).count) distinct responders")
         formShelf.dismissForm()

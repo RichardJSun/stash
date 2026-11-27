@@ -163,6 +163,9 @@ public final class FolderMonitor {
 /// Built-in screenshots (K5) through the system `screencapture` tool, so window and area capture use
 /// the familiar macOS controls (Esc cancels). Needs Screen & System Audio Recording permission.
 public enum ScreenshotCapture {
+    /// The capture tool (Apple's `screencapture`; replaceable so tests can run without Screen Recording access).
+    nonisolated(unsafe) public static var toolURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+
     public static var defaultFolder: URL {
         FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].appending(path: "Stash Screenshots", directoryHint: .isDirectory)
     }
@@ -174,9 +177,10 @@ public enum ScreenshotCapture {
         let url = folder.appending(path: ScreenshotSettings.fileName(at: Date(), format: settings.format))
         let display = await MainActor.run { displayIndexUnderPointer() }
         let args = settings.arguments(for: mode, display: display, path: url.path)
+        let tool = toolURL
         let status: Int32 = try await Task.detached {
             let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.executableURL = tool
             process.arguments = args
             try process.run()
             process.waitUntilExit()

@@ -677,6 +677,15 @@ final class SelfTest {
         // Built-in capture (K5, B7). Without Screen Recording permission macOS still writes the image
         // (desktop only), which is enough to check the pipeline: file, format, shelf, clipboard.
         print("SELFTEST INFO screen recording access: \(ScreenshotCapture.hasScreenRecordingAccess)")
+        // macOS writes nothing without Screen Recording permission, which CI cannot grant to the app, so
+        // a stand-in for `screencapture` writes the image: it records the arguments Stash passes.
+        let fixture = try writeTestImage(workDir.appending(path: "capture-fixture.png"))
+        let argsLog = workDir.appending(path: "capture-args.txt")
+        let stub = workDir.appending(path: "screencapture-stub.sh")
+        try "#!/bin/sh\necho \"$@\" > '\(argsLog.path)'\nfor last; do :; done\ncp '\(fixture.path)' \"$last\"\n".write(to: stub, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
+        if !ScreenshotCapture.hasScreenRecordingAccess { ScreenshotCapture.toolURL = stub }
+        defer { ScreenshotCapture.toolURL = URL(fileURLWithPath: "/usr/sbin/screencapture") }
         var s = ScreenshotSettings()
         s.enabled = true
         s.saveFolder = shots.path
@@ -686,6 +695,10 @@ final class SelfTest {
         check("capture entire screen", captured.map { fm.fileExists(atPath: $0.path) && $0.pathExtension == "jpg" } == true,
               captured?.path ?? "nil")
         check("capture copied to clipboard", NSPasteboard.general.canReadObject(forClasses: [NSImage.self], options: nil))
+        if ScreenshotCapture.toolURL == stub {
+            let passed = (try? String(contentsOf: argsLog, encoding: .utf8)) ?? ""
+            check("capture asks screencapture for a silent JPEG of the display", passed.hasPrefix("-x -t jpg"), passed)
+        }
         app.settingsStore.update {
             $0.screenshots = s
             $0.globalShortcuts[.captureScreen]?.enabled = true
