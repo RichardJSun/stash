@@ -248,7 +248,8 @@ extension SelfTest {
             }
             await pause(0.15)
             noteResponder()
-            print("SELFTEST INFO after Tab \(i): \(formShelf.panel.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")")
+            let editing = ((formShelf.panel.firstResponder as? NSTextView)?.delegate as? NSView)
+            print("SELFTEST INFO after Tab \(i): \(formShelf.panel.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") field=\(editing.map { "\(type(of: $0))@\(Int($0.frame.minY))" } ?? "nil")")
         }
         check("Tab moves focus through form fields", Set(responders).count >= 2, "\(Set(responders).count) distinct responders")
         formShelf.dismissForm()

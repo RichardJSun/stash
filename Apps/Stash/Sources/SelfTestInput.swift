@@ -186,9 +186,16 @@ extension SelfTest {
                                      "rclick \(Int(spot.x)) \(Int(spot.y))", "sleep 800"])
         await capture("72-desktop-menu")
         // Open menus select by typing: pick "Edit Widgets…" and confirm.
-        await drive("edit-widgets", ["type Edit Widgets", "sleep 300", "key 36", "sleep 2500"])
-        await capture("73-widget-gallery")
-        for name in ["notificationcenter", "WidgetKit", "chrono", "Widget"] {
+        await drive("edit-widgets", ["type Edit Widgets", "sleep 300", "key 36", "sleep 1000"])
+        await capture("73-widget-gallery-1s")
+        await pause(2)
+        await capture("73-widget-gallery-3s")
+        await pause(3)
+        await capture("73-widget-gallery-6s")
+        let running = NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)
+            .filter { $0.localizedCaseInsensitiveContains("widget") || $0.localizedCaseInsensitiveContains("notification") || $0.contains("dock") || $0.contains("WindowManager") }
+        print("SELFTEST INFO widget hosts running: \(running.joined(separator: ", "))")
+        for name in ["com.apple.dock", "WindowManager", "notificationcenterui", "widget"] {
             await drive("gallery-ax-\(name)", ["axdumpname \(name) \(dir.appending(path: "gallery-ax-\(name)").path)"])
         }
         print("SELFTEST INFO widget gallery exploration recorded")
