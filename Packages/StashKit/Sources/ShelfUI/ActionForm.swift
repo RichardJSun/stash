@@ -98,6 +98,8 @@ struct ActionFormView: View {
     let form: ActionForm
     let close: () -> Void
     @State private var values: [String: FormValue] = [:]
+    /// Q4: the first text field takes focus, so the form can be filled in and Tabbed through by keyboard.
+    @FocusState private var focused: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -131,7 +133,11 @@ struct ActionFormView: View {
             }
         }
         .padding(12)
-        .onAppear { for f in form.fields where values[f.id] == nil { values[f.id] = f.initial } }
+        .onAppear {
+            for f in form.fields where values[f.id] == nil { values[f.id] = f.initial }
+            let first = form.fields.filter(isVisible).first { if case .text = $0.kind { true } else if case .number = $0.kind { true } else { false } }
+            DispatchQueue.main.async { focused = first?.id }
+        }
     }
 
     private var current: [String: FormValue] {
@@ -154,13 +160,14 @@ struct ActionFormView: View {
         switch field.kind {
         case .text(let placeholder, let secure):
             let text = Binding(get: { value.wrappedValue.string }, set: { value.wrappedValue = .text($0) })
-            if secure { SecureField(field.label, text: text, prompt: Text(placeholder)) }
-            else { TextField(field.label, text: text, prompt: Text(placeholder)) }
+            if secure { SecureField(field.label, text: text, prompt: Text(placeholder)).focused($focused, equals: field.id) }
+            else { TextField(field.label, text: text, prompt: Text(placeholder)).focused($focused, equals: field.id) }
         case .number(let range, let step, let suffix):
             let number = Binding(get: { value.wrappedValue.double ?? range.lowerBound }, set: { value.wrappedValue = .number($0) })
             LabeledContent(field.label) {
                 HStack(spacing: 4) {
                     TextField("", value: number, format: .number).frame(width: 64).multilineTextAlignment(.trailing)
+                        .focused($focused, equals: field.id)
                     Stepper("", value: number, in: range, step: step).labelsHidden()
                     if !suffix.isEmpty { Text(suffix).foregroundStyle(.secondary) }
                 }

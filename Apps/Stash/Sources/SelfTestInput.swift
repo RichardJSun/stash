@@ -177,10 +177,10 @@ extension SelfTest {
     private func widgetGalleryExploration(visible: NSRect) async {
         run("/usr/bin/pluginkit", ["-e", "use", "-i", "io.github.richardjsun.stash.widgets"])
         guard let dir = captureDir else { return }
-        // Close Finder windows so the right click lands on the desktop.
-        NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.hide()
-        await pause(0.5)
-        await drive("desktop-menu", ["rclick \(Int(visible.minX + 80)) \(Int(visible.minY + 90))", "sleep 800"])
+        // Finder offers "Edit Widgets…" in the background menu of an empty folder window too.
+        guard let empty = try? workDir.appending(path: "Empty Folder").creatingDirectory(),
+              let window = await openFinderWindow(on: empty) else { return }
+        await drive("desktop-menu", ["rclick \(Int(window.midX)) \(Int(window.midY))", "sleep 800"])
         await capture("72-desktop-menu")
         guard let item = await axCenter(of: "Edit Widgets…", in: "com.apple.finder") else {
             print("SELFTEST INFO no Edit Widgets item")

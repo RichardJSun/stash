@@ -73,7 +73,8 @@ public final class GlobalDragMonitor {
             }
             guard isContentDrag, !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
             let point = NSEvent.mouseLocation
-            if configuration.modifierEnabled, NSEvent.modifierFlags.contains(Self.flags(configuration.modifier)) {
+            let held = NSEvent.modifierFlags.union(event.modifierFlags)
+            if configuration.modifierEnabled, held.contains(Self.flags(configuration.modifier)) {
                 fire(at: point, reason: "modifier")
                 return
             }

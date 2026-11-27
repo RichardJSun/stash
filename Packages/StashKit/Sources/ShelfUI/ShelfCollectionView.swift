@@ -208,7 +208,7 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
         public func collectionView(_ collectionView: NSCollectionView, draggingSession session: NSDraggingSession,
                             endedAt screenPoint: NSPoint, dragOperation operation: NSDragOperation) {
             model.isDraggingOut = false
-            model.showKeepOpenIndicator = false
+            defer { model.showKeepOpenIndicator = false }  // dragOutEnded reads it first
             // Internal reorders are handled in acceptDrop; only report drags that left the shelf.
             if collectionView.window?.frame.contains(screenPoint) == true, operation == .move { return }
             if !model.isBrowsingFolder { model.actions?.dragOutEnded(draggedIDs, operation: operation) }

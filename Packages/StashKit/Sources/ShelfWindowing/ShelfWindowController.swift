@@ -453,7 +453,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     public func dragOutEnded(_ ids: [UUID], operation: NSDragOperation) {
         let performed: DragOutPolicy.Operation? =
             operation.contains(.move) ? .move : (operation.isEmpty ? nil : .copy)
-        let shiftHeld = NSEvent.modifierFlags.contains(.shift)
+        let shiftHeld = currentModifierFlags().contains(.shift) || model.showKeepOpenIndicator
         let draggedAll = Set(ids) == Set(model.shelf.items.map(\.id))
         let outcome = dragOutPolicy.outcome(performed: performed, shiftHeld: shiftHeld, draggedAll: draggedAll)
         if outcome.removeDraggedItems {

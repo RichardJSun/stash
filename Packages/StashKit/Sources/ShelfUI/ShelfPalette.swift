@@ -24,10 +24,17 @@ public enum ShelfPalette {
 #endif
 
 #if canImport(AppKit)
-import Foundation
+import AppKit
 
 /// Looks a UI string up in the app's string catalog (P5); the English text is the key and the fallback.
 /// Package code uses this for titles that come from cross-platform enums.
+/// The modifier keys held now: the system state plus the event being handled, which carries the
+/// flags as they were when it happened (more reliable during drags than polling alone).
+@MainActor
+public func currentModifierFlags() -> NSEvent.ModifierFlags {
+    NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? []).intersection(.deviceIndependentFlagsMask)
+}
+
 public func localized(_ key: String) -> String {
     Bundle.main.localizedString(forKey: key, value: key, table: nil)
 }

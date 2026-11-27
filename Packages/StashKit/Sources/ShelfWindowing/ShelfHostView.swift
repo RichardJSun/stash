@@ -127,13 +127,13 @@ final class StackDragView: NSView, NSDraggingSource {
     }
 
     func draggingSession(_ session: NSDraggingSession, movedTo screenPoint: NSPoint) {
-        controller?.model.showKeepOpenIndicator = NSEvent.modifierFlags.contains(.shift)
+        controller?.model.showKeepOpenIndicator = currentModifierFlags().contains(.shift)
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
         controller?.model.isDraggingOut = false
+        controller?.dragOutEnded(draggedIDs, operation: operation)  // reads the Keep Open state first
         controller?.model.showKeepOpenIndicator = false
-        controller?.dragOutEnded(draggedIDs, operation: operation)
         draggedIDs = []
     }
 
