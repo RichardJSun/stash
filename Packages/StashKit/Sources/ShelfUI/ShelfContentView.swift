@@ -25,10 +25,43 @@ public struct ShelfContentView: View {
             switch model.mode {
             case .collapsed: CollapsedShelfView(model: model)
             case .detail: DetailShelfView(model: model)
+            case .docked: DockedShelfView(model: model)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) { StatusBanner(message: model.statusMessage) }
+        .overlay {
+            if let number = model.selectionNumber {
+                Text("\(number)")
+                    .font(.system(size: 44, weight: .bold, design: .rounded))
+                    .frame(width: 72, height: 72)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .accessibilityLabel("Shelf \(number)")
+            }
+        }
+    }
+}
+
+/// A docked shelf: a slim tab at the screen edge with its colour and item count (D7).
+struct DockedShelfView: View {
+    let model: ShelfViewModel
+    var body: some View {
+        VStack(spacing: 6) {
+            Capsule()
+                .fill(Color(nsColor: ShelfPalette.color(model.shelf.colorIndex) ?? .secondaryLabelColor))
+                .frame(width: 4, height: 28)
+            Text("\(model.shelf.items.count)")
+                .font(.caption.weight(.semibold).monospacedDigit())
+            Image(systemName: model.dockedEdge == .left ? "chevron.right" : "chevron.left")
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scaleEffect(model.isDropTargeted ? 1.1 : 1)
+        .help(model.shelf.title)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Docked shelf, \(model.shelf.title)")
+        .accessibilityHint("Click to bring the shelf back")
     }
 }
 
@@ -44,7 +77,7 @@ struct CollapsedShelfView: View {
                     if NSEvent.modifierFlags.contains(.option) { model.actions?.clearShelf() } else { model.actions?.closeShelf() }
                 }
                 Spacer()
-                Capsule().fill(.secondary.opacity(0.5)).frame(width: 28, height: 4)
+                Grabber(model: model)
                 Spacer()
                 ActionMenuButton(model: model)
             }
@@ -97,6 +130,33 @@ struct CollapsedShelfView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Shelf, \(model.shelf.title)")
+    }
+}
+
+/// The drag indicator; it pulses while the shelf is active and takes shelf shortcuts.
+struct Grabber: View {
+    let model: ShelfViewModel
+    @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let color = ShelfPalette.color(model.shelf.colorIndex) {
+                Circle().fill(Color(nsColor: color)).frame(width: 7, height: 7)
+            }
+            if model.shelf.isPinned {
+                Image(systemName: "pin.fill").font(.system(size: 8)).foregroundStyle(.secondary)
+            }
+            Capsule()
+                .fill(model.isActive ? Color.accentColor : .secondary.opacity(0.5))
+                .frame(width: 28, height: 4)
+                .opacity(model.isActive && pulse ? 0.45 : 1)
+        }
+        .onChange(of: model.isActive, initial: true) { _, active in
+            guard active, !reduceMotion else { pulse = false; return }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+        }
+        .accessibilityHidden(true)
     }
 }
 

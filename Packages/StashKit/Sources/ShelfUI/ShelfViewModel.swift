@@ -26,13 +26,18 @@ public protocol ShelfActions: AnyObject {
 @MainActor
 @Observable
 public final class ShelfViewModel {
-    public enum Mode: Sendable { case collapsed, detail }
+    public enum Mode: Sendable { case collapsed, detail, docked }
     public enum DetailLayout: String, Sendable { case grid, list }
 
     public var shelf: Shelf
     public var mode: Mode = .collapsed
     public var detailLayout: DetailLayout = .grid
     public var isDropTargeted = false
+    /// The shelf is the key window and receives shelf shortcuts (pulsing grabber, 5.2).
+    public var isActive = false
+    /// Number shown while "Select Shelf" (⌥⇧S) is choosing a shelf (B3).
+    public var selectionNumber: Int?
+    public var dockedEdge: ShelfGeometry.Edge?
     public var isDraggingOut = false
     public var showKeepOpenIndicator = false
     public var pendingItems = 0

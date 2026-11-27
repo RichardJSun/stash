@@ -10,6 +10,8 @@ import StashCore
 final class ShelfHostView: NSView {
     weak var controller: ShelfWindowController?
     let stackDragView = StackDragView()
+    /// When docked, the whole tab is a click-to-undock / drag-to-move target.
+    var isDockedTab = false { didSet { layoutStackOverlay(collapsed: !isDockedTab && controller?.model.mode == .collapsed) } }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -21,8 +23,15 @@ final class ShelfHostView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     func layoutStackOverlay(collapsed: Bool) {
-        stackDragView.isHidden = !collapsed
-        stackDragView.frame = ShelfMetrics.stackDragRect
+        if isDockedTab {
+            stackDragView.isHidden = false
+            stackDragView.frame = bounds
+            stackDragView.autoresizingMask = [.width, .height]
+        } else {
+            stackDragView.isHidden = !collapsed
+            stackDragView.autoresizingMask = []
+            stackDragView.frame = ShelfMetrics.stackDragRect
+        }
     }
 
     // MARK: NSDraggingDestination (drops onto the collapsed shelf)
@@ -61,6 +70,13 @@ final class StackDragView: NSView, NSDraggingSource {
     override var mouseDownCanMoveWindow: Bool { false }
 
     override func mouseDown(with event: NSEvent) {
+        if let controller, controller.isDocked, let window {
+            // Docked tab: a click undocks, a drag moves the tab (and may undock it, D7).
+            let before = window.frame
+            window.performDrag(with: event)
+            if window.frame.origin == before.origin { controller.undock() }
+            return
+        }
         mouseDownEvent = event
         if event.clickCount == 2, let controller, !controller.model.shelf.items.isEmpty {
             controller.quickLook(controller.model.shelf.items.map(\.id))

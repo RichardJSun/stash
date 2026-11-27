@@ -1,0 +1,103 @@
+#if canImport(AppKit)
+import AppKit
+import StashCore
+
+/// Watches drags anywhere on screen and reports shake and modifier triggers (A1, A3, A7).
+///
+/// Uses only mouse-event monitors (no Accessibility permission). A drag is "in progress" when the
+/// drag pasteboard's change count moves after mouse-down; only its count is read, never its contents.
+/// Modifier keys are polled from `NSEvent.modifierFlags` because global key monitors need Accessibility.
+@MainActor
+public final class GlobalDragMonitor {
+    public struct Configuration: Sendable {
+        public var shakeEnabled = true
+        public var sensitivity: ShakeDetector.Sensitivity = .default
+        public var modifierEnabled = false
+        public var modifier: KeyModifiers = .shift
+        public var ignoredBundleIDs: Set<String> = []
+        public init() {}
+    }
+
+    public var configuration = Configuration() {
+        didSet { detector.sensitivity = configuration.sensitivity }
+    }
+    /// A shake or modifier trigger fired at this screen point during a drag.
+    public var onTrigger: ((NSPoint, _ reason: String) -> Void)?
+    /// A content drag started or ended (used for the notch drop target).
+    public var onDragStateChange: ((Bool) -> Void)?
+    /// Suppresses triggers while true (e.g. while a drag is over an existing shelf).
+    public var isSuppressed: () -> Bool = { false }
+
+    private var monitors: [Any] = []
+    private var detector = ShakeDetector()
+    private let dragPasteboard = NSPasteboard(name: .drag)
+    private var changeCountAtMouseDown = 0
+    private var dragging = false
+    private var firedThisDrag = false
+    private var ignoredThisDrag = false
+
+    public init() {}
+
+    public func start() {
+        guard monitors.isEmpty else { return }
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+        }) { monitors.append(global) }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) }
+            return event
+        }) { monitors.append(local) }
+    }
+
+    public func stop() {
+        monitors.forEach(NSEvent.removeMonitor)
+        monitors.removeAll()
+    }
+
+    private func handle(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            changeCountAtMouseDown = dragPasteboard.changeCount
+            detector.reset()
+            firedThisDrag = false
+            ignoredThisDrag = configuration.ignoredBundleIDs.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
+        case .leftMouseDragged:
+            let isContentDrag = dragPasteboard.changeCount != changeCountAtMouseDown
+            if isContentDrag != dragging {
+                dragging = isContentDrag
+                onDragStateChange?(isContentDrag)
+            }
+            guard isContentDrag, !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
+            let point = NSEvent.mouseLocation
+            if configuration.modifierEnabled, NSEvent.modifierFlags.contains(Self.flags(configuration.modifier)) {
+                fire(at: point, reason: "modifier")
+                return
+            }
+            if configuration.shakeEnabled,
+               detector.feed(.init(x: point.x, y: point.y, time: event.timestamp)) {
+                fire(at: point, reason: "shake")
+            }
+        case .leftMouseUp:
+            if dragging { dragging = false; onDragStateChange?(false) }
+            detector.reset()
+        default:
+            break
+        }
+    }
+
+    private func fire(at point: NSPoint, reason: String) {
+        firedThisDrag = true
+        onTrigger?(point, reason)
+    }
+
+    static func flags(_ modifiers: KeyModifiers) -> NSEvent.ModifierFlags {
+        var flags: NSEvent.ModifierFlags = []
+        if modifiers.contains(.shift) { flags.insert(.shift) }
+        if modifiers.contains(.option) { flags.insert(.option) }
+        if modifiers.contains(.control) { flags.insert(.control) }
+        if modifiers.contains(.command) { flags.insert(.command) }
+        return flags
+    }
+}
+#endif

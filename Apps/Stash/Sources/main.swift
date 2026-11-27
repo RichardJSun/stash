@@ -1,6 +1,9 @@
 #if canImport(AppKit)
 import AppKit
 
+// Line-buffer stdout so CI logs keep every line even if the app crashes.
+setvbuf(stdout, nil, _IOLBF, 0)
+
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     let delegate = AppDelegate()

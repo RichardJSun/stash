@@ -26,21 +26,26 @@ public final class ThumbnailStore {
         let request = QLThumbnailGenerator.Request(
             fileAt: url, size: CGSize(width: size, height: size), scale: scale, representationTypes: .thumbnail
         )
-        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { representation, _ in
-            let cgImage = representation?.cgImage
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                if let cgImage {
-                    self.images[url] = NSImage(cgImage: cgImage, size: .zero)
-                }
-            }
+        // Quick Look calls back on a background queue: the closure must not be main-actor isolated,
+        // or Swift 6's runtime isolation check traps.
+        let deliver: @Sendable (QLThumbnailRepresentation?, (any Error)?) -> Void = { [weak self] representation, _ in
+            guard let cgImage = representation?.cgImage else { return }
+            let box = UncheckedImage(cgImage)
+            Task { @MainActor in self?.images[url] = NSImage(cgImage: box.image, size: .zero) }
         }
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request, completion: deliver)
     }
 
     public func forget(_ url: URL) {
         images[url] = nil
         inFlight.remove(url)
     }
+}
+
+/// CGImage is immutable; this lets it cross from Quick Look's queue to the main actor.
+private struct UncheckedImage: @unchecked Sendable {
+    let image: CGImage
+    init(_ image: CGImage) { self.image = image }
 }
 
 /// File size and kind-specific metadata for the detail view (image size, duration, PDF pages).

@@ -1,6 +1,7 @@
 #if canImport(AppKit)
 import AppKit
 import DropIntake
+import Preferences
 import Quartz
 import ShelfUI
 import StashCore
@@ -17,7 +18,9 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     private var collapsedFrame: NSRect?
     private var watchTimer: Timer?
     weak var owner: ShelfController?
-    var dragOutPolicy: DragOutPolicy { owner?.dragOutPolicy ?? DragOutPolicy() }
+    var settings: StashSettings { owner?.settings ?? StashSettings() }
+    var dragOutPolicy: DragOutPolicy { settings.dragOutPolicy }
+    private var dockedFromFrame: NSRect?
 
     init(shelf: Shelf, origin: NSPoint, owner: ShelfController) {
         self.owner = owner
@@ -44,10 +47,136 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         panel.onKeyDown = { [weak self] event in self?.handleKey(event) ?? false }
         model.actions = self
         startWatchingFiles()
+        applySettings()
+    }
+
+    /// Re-applies app settings and per-shelf settings to the window (D2, M6, G15).
+    func applySettings() {
+        let ownSpace = model.shelf.keepInOwnSpace || settings.keepInOwnSpace
+        panel.collectionBehavior = ownSpace
+            ? [.managed, .fullScreenAuxiliary, .ignoresCycle]
+            : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        if settings.distinguishByColor, model.shelf.colorIndex == nil {
+            model.shelf.colorIndex = ShelfPalette.nextIndex(inUse: owner?.openShelves.map(\.model.shelf.colorIndex) ?? [])
+        }
+        // Colour tints the glass backdrop as well as the indicator (Dropover 5.4).
+        glass.tintColor = ShelfPalette.color(model.shelf.colorIndex)?.withAlphaComponent(0.18)
+    }
+
+    public func setColor(_ index: Int?) {
+        model.shelf.colorIndex = index
+        applySettings()
+        owner?.shelfDidChange(self)
+    }
+
+    public func setPinned(_ pinned: Bool) {
+        model.shelf.isPinned = pinned
+        owner?.shelfDidChange(self)
+        model.flash(pinned ? "Shelf pinned" : "Shelf unpinned")
+    }
+
+    public func setName(_ name: String?) {
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        model.shelf.customName = (trimmed?.isEmpty ?? true) ? nil : String(trimmed!.prefix(120))
+        owner?.shelfDidChange(self)
+    }
+
+    public func setKeepInOwnSpace(_ value: Bool) {
+        model.shelf.keepInOwnSpace = value
+        applySettings()
+        owner?.shelfDidChange(self)
+    }
+
+    // MARK: Docking (D7)
+
+    public var isDocked: Bool { model.mode == .docked }
+
+    public func dock(_ edge: ShelfGeometry.Edge? = nil) {
+        guard let visible = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+        if model.mode == .detail { showDetail(false) }
+        guard model.mode == .collapsed else { return }
+        let edge = edge ?? ShelfGeometry.nearestEdge(of: panel.frame, in: visible)
+        dockedFromFrame = panel.frame
+        model.dockedEdge = edge
+        model.mode = .docked
+        host.layoutStackOverlay(collapsed: false)
+        host.isDockedTab = true
+        let target = ShelfGeometry.dockedFrame(for: panel.frame, edge: edge, in: visible)
+        setPanelFrame(target, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        host.toolTip = model.shelf.title
+    }
+
+    public func undock() {
+        guard model.mode == .docked, let edge = model.dockedEdge,
+              let visible = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+        let target = ShelfGeometry.undockedFrame(
+            fromDocked: panel.frame, size: ShelfMetrics.collapsedSize, edge: edge, in: visible
+        )
+        model.mode = .collapsed
+        model.dockedEdge = nil
+        host.isDockedTab = false
+        host.layoutStackOverlay(collapsed: true)
+        setPanelFrame(target, display: true, animate: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    }
+
+    /// Called after the user finishes moving the shelf by its background.
+    func didFinishMoving(commandHeld: Bool) {
+        guard let visible = panel.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+        if model.mode == .docked {
+            // Dragging a docked tab away from the edge undocks it.
+            let edgeDistance = model.dockedEdge == .left ? panel.frame.minX - visible.minX : visible.maxX - panel.frame.maxX
+            if edgeDistance > 40 { undock() } else { dock(model.dockedEdge) }
+            return
+        }
+        if model.mode == .collapsed, let edge = ShelfGeometry.dockEdge(forDraggedFrame: panel.frame, in: visible) {
+            dock(edge)
+            return
+        }
+        if settings.snapIntoPlace, !commandHeld {
+            setPanelFrame(ShelfGeometry.snapped(panel.frame, in: visible), display: true, animate: true)
+        } else if !visible.contains(panel.frame) {
+            setPanelFrame(ShelfGeometry.clamp(panel.frame, to: visible), display: true, animate: true)
+        }
+    }
+
+    /// Retraction (D6): after the first drop on an empty shelf, tuck it into the nearest corner.
+    private func retractIfNeeded(wasEmpty: Bool) {
+        guard wasEmpty, settings.retractOnFirstDrop, model.mode == .collapsed,
+              let visible = panel.screen?.visibleFrame else { return }
+        let corner = ShelfGeometry.nearestCorner(of: panel.frame, in: visible)
+        let origin = ShelfGeometry.origin(for: panel.frame.size, corner: corner, in: visible)
+        setPanelFrame(NSRect(origin: origin, size: panel.frame.size), display: true, animate: true)
+    }
+
+    private var adjustingFrame = false
+    private var moveCheck: Task<Void, Never>?
+
+    /// Frame changes made by Stash itself (not by the user dragging the shelf).
+    func setPanelFrame(_ frame: NSRect, display: Bool, animate: Bool) {
+        adjustingFrame = true
+        panel.setFrame(frame, display: display, animate: animate)
+        adjustingFrame = false
+    }
+
+    public func windowDidMove(_ notification: Notification) {
+        guard !adjustingFrame else { return }
+        // The user is dragging the shelf: act once the mouse is released (dock, snap, D5, D7).
+        moveCheck?.cancel()
+        moveCheck = Task { @MainActor [weak self] in
+            while NSEvent.pressedMouseButtons & 1 != 0 {
+                try? await Task.sleep(for: .milliseconds(60))
+                if Task.isCancelled { return }
+            }
+            try? await Task.sleep(for: .milliseconds(30))
+            guard !Task.isCancelled else { return }
+            self?.didFinishMoving(commandHeld: NSEvent.modifierFlags.contains(.command))
+        }
     }
 
     func show() {
         panel.orderFrontRegardless()
+        // D1: by default shelves don't take focus; the old behaviour is a setting.
+        if settings.takeFocusWhenShown { panel.makeKey() }
     }
 
     // MARK: ShelfActions
@@ -82,7 +211,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         }
         host.layoutStackOverlay(collapsed: !show)
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        panel.setFrame(target, display: true, animate: !reduceMotion)
+        setPanelFrame(target, display: true, animate: !reduceMotion)
         if show { panel.makeKey() }
     }
 
@@ -143,11 +272,13 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
 
     public func moveToTrash(_ ids: Set<UUID>) {
         let items = model.shelf.items.filter { ids.contains($0.id) }
-        NSWorkspace.shared.recycle(items.map(\.url)) { [weak self] _, error in
-            MainActor.assumeIsolated {
-                if let error { self?.model.flash(error.localizedDescription) } else { self?.remove(ids) }
+        let done: @Sendable ([URL: URL], (any Error)?) -> Void = { [weak self] _, error in
+            let message = error?.localizedDescription
+            Task { @MainActor in
+                if let message { self?.model.flash(message) } else { self?.remove(ids) }
             }
         }
+        NSWorkspace.shared.recycle(items.map(\.url), completionHandler: done)
     }
 
     public func copyToPasteboard(_ ids: [UUID]) {
@@ -187,7 +318,9 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
 
     public func add(_ items: [ShelfItem], at index: Int?) {
         guard !items.isEmpty else { return }
+        let wasEmpty = model.shelf.items.isEmpty
         let added = model.shelf.add(items)
+        defer { retractIfNeeded(wasEmpty: wasEmpty && !added.isEmpty); warnIfDiskIsLow() }
         if let index, !added.isEmpty {
             model.shelf.move(Set(added.map(\.id)), to: index)
         }
@@ -206,24 +339,51 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         if performed == .move, !outcome.removeDraggedItems { refreshMovedFiles() }
     }
 
-    // MARK: Keyboard (C1, C2, C6, C7, C9)
+    // MARK: Keyboard (C1–C9): bindings come from Settings → Keyboard Shortcuts
 
     public func handleKey(_ event: NSEvent) -> Bool {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if flags == .command, event.charactersIgnoringModifiers == "w" { closeShelf(); return true }
-        if flags == .command, event.charactersIgnoringModifiers == "c" {
-            copyToPasteboard(model.shelf.items.map(\.id)); return true
+        let shortcut = ShelfShortcut.match(
+            keyCode: UInt32(event.keyCode), modifiers: Self.modifiers(event.modifierFlags), in: settings.shelfShortcuts
+        )
+        guard let shortcut else { return false }
+        // In the detail view, plain keys belong to the item grid (space, delete, return).
+        if model.mode == .detail, [.quickLook, .clear, .actionMenu, .openDetail].contains(shortcut) { return false }
+        return perform(shortcut)
+    }
+
+    @discardableResult
+    public func perform(_ shortcut: ShelfShortcut) -> Bool {
+        let ids = model.shelf.items.map(\.id)
+        switch shortcut {
+        case .close: closeShelf()
+        case .quickLook: quickLook(ids)
+        case .dockNearestEdge: isDocked ? undock() : dock()
+        case .dockLeft: dock(.left)
+        case .dockRight: dock(.right)
+        case .commandBar: owner?.commandBarProvider?(self)
+        case .clear: clearShelf()
+        case .copy: copyToPasteboard(ids)
+        case .paste: owner?.paste(into: self)
+        case .actionMenu: showActionMenu(from: host.stackDragView)
+        case .openDetail: if !ids.isEmpty { showDetail(model.mode != .detail) }
         }
-        if flags == .command, event.charactersIgnoringModifiers == "v" {
-            owner?.paste(into: self); return true
-        }
-        guard model.mode == .collapsed else { return false }
-        switch event.keyCode {
-        case 49: quickLook(model.shelf.items.map(\.id)); return true      // space
-        case 51, 117: clearShelf(); return true                             // delete
-        case 48: if !model.shelf.items.isEmpty { showDetail(true) }; return true  // tab
-        case 36: showActionMenu(from: host.stackDragView); return true      // return
-        default: return false
+        return true
+    }
+
+    static func modifiers(_ flags: NSEvent.ModifierFlags) -> KeyModifiers {
+        var m: KeyModifiers = []
+        if flags.contains(.command) { m.insert(.command) }
+        if flags.contains(.option) { m.insert(.option) }
+        if flags.contains(.control) { m.insert(.control) }
+        if flags.contains(.shift) { m.insert(.shift) }
+        return m
+    }
+
+    private func warnIfDiskIsLow() {
+        let values = try? StashCache.receivedDirectory.deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        if let free = values?.volumeAvailableCapacityForImportantUsage, free < 1_000_000_000 {
+            model.flash("Your disk is almost full")
         }
     }
 
@@ -258,6 +418,19 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     }
 
     // MARK: NSWindowDelegate
+
+    public func windowDidBecomeKey(_ notification: Notification) {
+        model.isActive = true
+    }
+
+    public func windowDidResignKey(_ notification: Notification) {
+        model.isActive = false
+        // Optional: close the detail view when clicking elsewhere (E5).
+        if settings.autoCloseDetailView, model.mode == .detail, QLPreviewPanel.sharedPreviewPanelExists() == false
+            || QLPreviewPanel.shared()?.isVisible != true {
+            showDetail(false)
+        }
+    }
 
     public func windowWillClose(_ notification: Notification) {
         watchTimer?.invalidate()

@@ -43,6 +43,12 @@ public enum StashCache {
     }
 }
 
+/// Carries a main-actor callback through a background queue; it is only ever invoked on the main actor.
+struct UncheckedCallback<T>: @unchecked Sendable {
+    let callback: @MainActor (T) -> Void
+    init(_ callback: @escaping @MainActor (T) -> Void) { self.callback = callback }
+}
+
 /// Turns a drag pasteboard into shelf items (checklist E1): files and folders (by reference),
 /// file promises (Photos, Mail attachments and messages, browsers), web links, images without a
 /// file, and plain text.
@@ -80,11 +86,14 @@ public final class DropReader {
         // 2. File promises (must be received inside the drag callback on macOS 27).
         let receivers = (pasteboard.readObjects(forClasses: [NSFilePromiseReceiver.self]) as? [NSFilePromiseReceiver]) ?? []
         if !receivers.isEmpty, PromiseReceptionGuard.isInsideDragCallback, let folder = try? StashCache.newFolder() {
+            // The reader runs on `promiseQueue`, so it must be @Sendable (not main-actor isolated).
+            let deliver = UncheckedCallback(onPromisedItem)
+            let reader: @Sendable (URL, (any Error)?) -> Void = { url, error in
+                let item = error == nil ? ShelfItem(kind: .received, url: url) : nil
+                Task { @MainActor in deliver.callback(item) }
+            }
             for receiver in receivers {
-                receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: Self.promiseQueue) { url, error in
-                    let item = error == nil ? ShelfItem(kind: .received, url: url) : nil
-                    Task { @MainActor in onPromisedItem(item) }
-                }
+                receiver.receivePromisedFiles(atDestination: folder, options: [:], operationQueue: Self.promiseQueue, reader: reader)
             }
             return Result(items: [], pendingPromises: receivers.count)
         }
