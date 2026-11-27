@@ -1,0 +1,19 @@
+# Build output
+.build/
+.swiftpm/
+DerivedData/
+*.xcodeproj/
+build/
+
+# Third-party reference material (Dropover screenshots, videos, page dumps): local only, never commit or ship
+Parity/reference/*
+!Parity/reference/README.md
+
+# Parity captures are CI artifacts
+Parity/captures/
+
+# macOS / editors
+.DS_Store
+*.swp
+.vscode/
+.idea/
