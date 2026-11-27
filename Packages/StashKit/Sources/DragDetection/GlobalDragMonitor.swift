@@ -50,6 +50,9 @@ public final class GlobalDragMonitor {
         }) { monitors.append(local) }
     }
 
+    /// Whether the global and local mouse monitors are installed.
+    public var isRunning: Bool { monitors.count == 2 }
+
     public func stop() {
         monitors.forEach(NSEvent.removeMonitor)
         monitors.removeAll()

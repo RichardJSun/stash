@@ -30,6 +30,11 @@ public final class ShelfViewModel {
     public enum Mode: Sendable { case collapsed, detail, docked }
     public enum DetailLayout: String, Sendable { case grid, list }
 
+    /// D9: the × button closes the shelf; ⌥-click clears it instead.
+    public func closeButtonClicked(optionHeld: Bool) {
+        if optionHeld { actions?.clearShelf() } else { actions?.closeShelf() }
+    }
+
     /// The title shown on the shelf, in the user's language where it is a fixed phrase.
     public var displayTitle: String { localized(shelf.title) }
 

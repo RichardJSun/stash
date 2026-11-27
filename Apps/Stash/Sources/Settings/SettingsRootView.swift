@@ -303,7 +303,6 @@ struct ActionMenuEditor: View {
 struct GeneralSettings: View {
     @Bindable var model: SettingsModel
     @State private var loginStatus = SMAppService.mainApp.status
-    @State private var confirmHideIcon = false
 
     var body: some View {
         Form {
@@ -325,7 +324,7 @@ struct GeneralSettings: View {
             }
             Section("Menu Bar") {
                 Toggle("Show menu bar icon", isOn: Binding(get: { model.settings.showMenuBarIcon }, set: { show in
-                    if show { model.settings.showMenuBarIcon = true } else { confirmHideIcon = true }
+                    if show { model.settings.showMenuBarIcon = true } else { model.confirmHideMenuBarIcon = true }
                 }))
                 Picker("Icon", selection: $model.settings.menuBarIcon) {
                     ForEach(MenuBarIcon.allCases, id: \.self) { icon in Label(icon.rawValue.capitalized, systemImage: icon.symbolName).tag(icon) }
@@ -350,7 +349,7 @@ struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .onAppear { loginStatus = SMAppService.mainApp.status }
-        .alert("Hide the menu bar icon?", isPresented: $confirmHideIcon) {
+        .alert("Hide the menu bar icon?", isPresented: $model.confirmHideMenuBarIcon) {
             Button("Hide Icon", role: .destructive) { model.settings.showMenuBarIcon = false }
             Button("Cancel", role: .cancel) {}
         } message: {

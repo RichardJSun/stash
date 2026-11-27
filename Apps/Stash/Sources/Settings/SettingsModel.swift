@@ -15,6 +15,8 @@ final class SettingsModel {
         didSet { if settings != oldValue { store.settings = settings } }
     }
     var section: SettingsSection = .activation
+    /// L4: the "Hide the menu bar icon?" confirmation is showing.
+    var confirmHideMenuBarIcon = false
     @ObservationIgnored private var observer: Any?
 
     init(store: SettingsStore) {
@@ -142,6 +144,8 @@ final class SettingsWindowController {
     }
 
     var isVisible: Bool { window?.isVisible == true }
+    /// A sheet or alert is attached to the window.
+    var hasSheet: Bool { window?.attachedSheet != nil }
     func close() { window?.close() }
 }
 #endif

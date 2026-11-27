@@ -83,6 +83,9 @@ public final class InstantActionsController {
 
     /// For tests and integrations: the bar shown under a shelf, if any.
     public func isBarVisible(for shelf: ShelfWindowController) -> Bool { bars[ObjectIdentifier(shelf)] != nil }
+
+    /// Hovering slot `slot` of the bar under `shelf` (nil = none), as the drop view does during a drag.
+    public func hover(slot: Int?, under shelf: ShelfWindowController) { bars[ObjectIdentifier(shelf)]?.hover(slot) }
 }
 
 /// The bolt and its action row: one borderless child panel under the shelf.
@@ -126,7 +129,7 @@ final class InstantActionsBar {
         panel.orderOut(nil)
     }
 
-    private func hover(_ slot: Int?) {
+    func hover(_ slot: Int?) {
         if !model.expanded, slot != nil || dropView.isInside {
             model.expanded = true
             layout(expanded: true)

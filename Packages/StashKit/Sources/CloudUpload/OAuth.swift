@@ -72,6 +72,12 @@ public struct OAuthTokens: Codable, Equatable, Sendable {
     public var refreshToken: String?
     public var expiresAt: Date?
 
+    public init(accessToken: String, refreshToken: String? = nil, expiresAt: Date? = nil) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiresAt = expiresAt
+    }
+
     public func isExpired(now: Date = Date()) -> Bool { expiresAt.map { $0.addingTimeInterval(-60) < now } ?? false }
 
     static func parse(_ object: [String: Any], previousRefresh: String?, now: Date = Date()) throws -> OAuthTokens {

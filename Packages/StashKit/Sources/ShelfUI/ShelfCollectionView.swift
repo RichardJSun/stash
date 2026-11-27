@@ -23,10 +23,11 @@ public final class ShelfCollectionController: NSObject, NSCollectionViewDataSour
         let model: ShelfViewModel
         public let scrollView = NSScrollView()
         weak var collection: NSCollectionView?
+        public var collectionView: NSCollectionView? { collection }
         private var shownIDs: [UUID] = []
         private var shownLayout: ShelfViewModel.DetailLayout?
         private var draggedIDs: [UUID] = []
-        let contextMenu = NSMenu()
+        public let contextMenu = NSMenu()
 
         init(model: ShelfViewModel) {
             self.model = model

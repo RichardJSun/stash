@@ -10,6 +10,7 @@ import StashCore
 final class MenuBarController: NSObject, NSMenuDelegate {
     private unowned let app: AppController
     private var statusItem: NSStatusItem?
+    var statusButton: NSStatusBarButton? { statusItem?.button }
     private let menu = NSMenu()
     /// Extra entries contributed by other modules (screenshots, uploads, settings).
     var extraSections: [(NSMenu) -> Void] = []

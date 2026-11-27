@@ -193,7 +193,9 @@ final class AppController {
 
     // MARK: Notch (A4)
 
-    private func rebuildNotchWindows() {
+    var notchWindowCount: Int { notchWindows.count }
+
+    func rebuildNotchWindows() {
         notchWindows.forEach { $0.orderOut(nil) }
         notchWindows = []
         guard settings.dropToNotchEnabled else { return }
@@ -211,6 +213,11 @@ final class AppController {
 
     private func dropped(_ info: NSDraggingInfo, below screen: NSScreen) -> Bool {
         guard let notch = NotchDropWindow.notchRect(on: screen) else { return false }
+        return dropped(info, belowNotch: notch)
+    }
+
+    /// A drop on the notch opens a shelf just below it.
+    func dropped(_ info: NSDraggingInfo, belowNotch notch: NSRect) -> Bool {
         let point = NSPoint(x: notch.midX, y: notch.minY - ShelfMetrics.collapsedSize.height / 2 - 16)
         let window = shelves.showShelf(Shelf(), placement: .centred(point))
         return window.receiveDrop(info, at: nil)

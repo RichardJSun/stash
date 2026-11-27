@@ -83,7 +83,7 @@ struct CollapsedShelfView: View {
         VStack(spacing: 0) {
             HStack {
                 CircleButton(systemImage: "xmark", label: "Close shelf (⌥-click to clear)") {
-                    if NSEvent.modifierFlags.contains(.option) { model.actions?.clearShelf() } else { model.actions?.closeShelf() }
+                    model.closeButtonClicked(optionHeld: NSEvent.modifierFlags.contains(.option))
                 }
                 Spacer()
                 Grabber(model: model)

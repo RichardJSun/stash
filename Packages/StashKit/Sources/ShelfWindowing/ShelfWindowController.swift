@@ -16,6 +16,10 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     private let glass: NSGlassEffectView
     private let reader = DropReader()
     private lazy var collection = ShelfCollectionView.make(model: model)
+    /// The detail view's item grid (selection, Reveal tile, cells).
+    public var detailCollection: ShelfCollectionController { collection }
+    /// Free space below which adding files shows "Your disk is almost full" (D17).
+    public static var lowDiskThreshold: Int64 = 1_000_000_000
     private var collapsedFrame: NSRect?
     private var watchTimer: Timer?
     public internal(set) weak var owner: ShelfController?
@@ -448,7 +452,14 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
         let shiftHeld = NSEvent.modifierFlags.contains(.shift)
         let draggedAll = Set(ids) == Set(model.shelf.items.map(\.id))
         let outcome = dragOutPolicy.outcome(performed: performed, shiftHeld: shiftHeld, draggedAll: draggedAll)
-        if outcome.removeDraggedItems { remove(Set(ids)) }
+        if outcome.removeDraggedItems {
+            // F7: a "move" whose file is still in place didn't happen (e.g. a failed copy to an external
+            // disk); keep those items. Stash never deletes the originals itself.
+            let fm = FileManager.default
+            let gone = Set(ids.filter { id in model.item(id).map { !fm.fileExists(atPath: $0.url.path) } ?? true })
+            remove(gone)
+            if outcome.closeShelf, gone.count < ids.count { return }
+        }
         if outcome.closeShelf { closeShelf() }
         // When a move kept the items (Keep Open), their files now live elsewhere: re-resolve them.
         if performed == .move, !outcome.removeDraggedItems { refreshMovedFiles() }
@@ -497,7 +508,7 @@ public final class ShelfWindowController: NSObject, ShelfActions, NSWindowDelega
     private func warnIfDiskIsLow() {
         let values = try? StashCache.receivedDirectory.deletingLastPathComponent()
             .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-        if let free = values?.volumeAvailableCapacityForImportantUsage, free < 1_000_000_000 {
+        if let free = values?.volumeAvailableCapacityForImportantUsage, free < Self.lowDiskThreshold {
             model.flash("Your disk is almost full")
         }
     }

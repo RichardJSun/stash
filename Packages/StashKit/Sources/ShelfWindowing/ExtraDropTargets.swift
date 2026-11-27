@@ -16,10 +16,14 @@ public final class NotchDropWindow: NSPanel {
 
     /// The notch rectangle on `screen`, or nil if it has none.
     public static func notchRect(on screen: NSScreen) -> NSRect? {
-        guard screen.safeAreaInsets.top > 0,
-              let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return nil }
-        let height = screen.safeAreaInsets.top
-        return NSRect(x: left.maxX, y: screen.frame.maxY - height, width: right.minX - left.maxX, height: height)
+        notchRect(screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,
+                  topLeftArea: screen.auxiliaryTopLeftArea, topRightArea: screen.auxiliaryTopRightArea)
+    }
+
+    /// The gap between the two menu bar areas either side of the camera housing.
+    public static func notchRect(screenFrame: NSRect, safeAreaTop: CGFloat, topLeftArea: NSRect?, topRightArea: NSRect?) -> NSRect? {
+        guard safeAreaTop > 0, let left = topLeftArea, let right = topRightArea, right.minX > left.maxX else { return nil }
+        return NSRect(x: left.maxX, y: screenFrame.maxY - safeAreaTop, width: right.minX - left.maxX, height: safeAreaTop)
     }
 
     public init?(screen: NSScreen) {

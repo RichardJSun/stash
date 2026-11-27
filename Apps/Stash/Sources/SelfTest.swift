@@ -93,6 +93,8 @@ final class SelfTest {
             try await cloudScenarios()
             shelves.closeAll()
             try await settingsScenarios()
+            shelves.closeAll()
+            try await pendingRowScenarios()
         } catch {
             check("fixtures", false, "\(error)")
         }
