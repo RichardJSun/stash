@@ -82,13 +82,22 @@ extension SelfTest {
         shelves.closeAll()
 
         // A5: a real Finder drag dropped on the menu bar icon opens a shelf with the file
-        if let bar = app.menuBar.statusButton?.window?.frame {
+        if let bar = app.menuBar.statusButton?.window?.frame,
+           let target = app.menuBar.statusButton?.subviews.compactMap({ $0 as? DropTargetView }).first {
             let before = shelves.openShelfCount
-            await drive("menubar-drop", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 60)) \(Int(grab.y + 10))",
-                                         "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600", "up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
+            var entered = false
+            target.onHover = { if $0 { entered = true } }
+            defer { target.onHover = nil }
+            await drive("menubar-drag", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 60)) \(Int(grab.y + 10))",
+                                         "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600"])
+            await capture("73-drag-over-menu-bar-icon")
+            let hit = target.hitTest(NSPoint(x: target.frame.midX, y: target.frame.midY))
+            print("SELFTEST INFO menu bar drag: entered \(entered), hitTest \(String(describing: hit)), window level \(target.window?.level.rawValue ?? -1)")
+            await drive("menubar-drop", ["up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
             for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
             check("real drag onto the menu bar icon opens a shelf",
-                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } }, "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), event \(String(describing: NSApp.currentEvent?.type))")
+                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } },
+                  "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), drag entered the icon: \(entered)")
         } else {
             check("menu bar icon on screen", false)
         }
@@ -99,7 +108,9 @@ extension SelfTest {
         app.onboarding.show()
         await pause(0.6)
         if let next = await axCenter(of: "Continue", in: "io.github.richardjsun.stash") {
-            await drive("onboarding-continue", ["click \(Int(next.x)) \(Int(next.y))", "sleep 600"])
+            // Finder is in front after the drags above; the first click only brings the window forward.
+            await drive("onboarding-continue", ["click \(Int(next.x - 250)) \(Int(next.y))", "sleep 300",
+                                                "click \(Int(next.x)) \(Int(next.y))", "sleep 600"])
         }
         await capture("72-onboarding-try-it")
         if let tile = await axCenter(of: "Try it now*", in: "io.github.richardjsun.stash") {
