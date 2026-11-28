@@ -16,7 +16,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | A2 ✅ | Don't open under cursor | Shelf never appears under the pointer during the shake (4.14) | U |
 | A3 ✅ | Modifier-key activation | Hold a modifier while dragging (default ⇧ Shift; picker of modifiers); toggle | U + M |
 | A4 ✅ | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
-| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. On macOS 27, Mission Control opens when a drag stays at the top of the screen. So when the pointer comes within 32 pt of the icon, a shelf opens just below it and Stash moves the pointer down onto that shelf, out of the menu bar. The file is dropped there | U |
+| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. On macOS 27, Mission Control opens when a drag stays at the top of the screen. So when the pointer comes within 32 pt of the icon, a shelf opens just below it and Stash moves the pointer down onto that shelf, out of the menu bar, and you release the file over it | U |
 | A6 ✅ | Default shelf location | For shelves not created by shake: Top Right Corner, other corners, **Nearby Cursor**; also used by global shortcuts | U |
 | A7 ✅ | Ignored applications | List of apps where shake/modifier are disabled; add any app (custom apps); matches by bundle ID even when process name differs | L + U |
 | A8 ✅ | Works from Dock stacks / after Dock restart | Triggers keep working | M |
@@ -237,18 +237,18 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
   described in A5 does not cover it.
 - A5 on macOS 27: CI's drags stop 4 pt below the icon, inside the area where Stash moves the pointer down. The
   driver sets the pointer to fixed positions, so after Stash moves the pointer down, the driver's next step would
-  put it back in the menu bar. Dragging all
-  the way to the icon was checked by hand on the owner's Mac (2026-11-28).
+  put it back in the menu bar. Dragging all the way to the icon was checked by hand on the owner's Mac (2026-11-28).
 - I3–I5: Dropbox, Google Drive and OneDrive run against recorded API responses, not live accounts.
 - K5/B7: `screencapture` is replaced by a stand-in that records Stash's arguments, because macOS writes
   nothing without Screen Recording permission, which CI cannot grant to the app.
 - M4: a stand-in model; the runner has no Apple Intelligence.
 
 **P1 and A5 real-drag checks (added 2026-11-28, run on macOS 27 and 26):**
-- P1, the Quick Start guide: shaking its "Try it now" demo file opens a shelf. While the guide is open, Stash shows
-  in the Dock and ⌘-Tab (it is otherwise a menu bar app without a Dock icon).
-- A5: dragging a file to the menu bar icon, from Finder or from the guide's demo file, opens a single shelf
-  with the file on it (the pointer move must not count as a shake and open a second one).
+- P1, the Quick Start guide: shaking its "Try it now" demo file opens a shelf, and Stash has a Dock icon while the
+  guide is open (it is otherwise a menu bar app without one).
+- A5: dragging a file to the menu bar icon (on macOS 27, to 4 pt below it, as noted above), from Finder or from
+  the guide's demo file, opens a single shelf with the file on it (the pointer move must not count as a shake and
+  open a second one).
 
 **Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
