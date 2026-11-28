@@ -91,7 +91,13 @@ final class AppController {
             return self?.shelves.openShelves.contains { $0.panel.isVisible && $0.panel.frame.insetBy(dx: -20, dy: -20).contains(point) } ?? false
         }
         dragMonitor.menuBarIconFrame = { [weak self] in self?.menuBar.statusButton?.window?.frame }
-        dragMonitor.onMenuBarIconApproach = { [weak self] icon in self?.menuBarShelf(below: NSPoint(x: icon.midX, y: icon.minY)) }
+        dragMonitor.onMenuBarIconApproach = { [weak self] icon in
+            // Top edge right under the icon, so the moved pointer is over the shelf and nothing at the top of
+            // the screen is left without a drop target (that is what opens Mission Control).
+            let size = ShelfMetrics.collapsedSize
+            self?.shelves.showShelf(Shelf(), placement: .frame(NSRect(x: icon.midX - size.width / 2, y: icon.minY - size.height,
+                                                                      width: size.width, height: size.height)))
+        }
         dragMonitor.start()
 
         settingsObserver = NotificationCenter.default.addObserver(forName: SettingsStore.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -231,12 +237,8 @@ final class AppController {
 
     /// A5: drop on the menu bar icon.
     func droppedOnMenuBar(_ info: NSDraggingInfo, near point: NSPoint) -> Bool {
-        menuBarShelf(below: point).receiveDrop(info, at: nil)
-    }
-
-    @discardableResult
-    func menuBarShelf(below point: NSPoint) -> ShelfWindowController {
-        shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: point.x, y: point.y - 140)))
+        let window = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: point.x, y: point.y - 140)))
+        return window.receiveDrop(info, at: nil)
     }
 }
 #endif

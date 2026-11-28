@@ -138,6 +138,7 @@ extension SelfTest {
         shelves.closeAll()
 
         // A3: modifier-key activation (shake off, hold ⇧)
+        if let moved = await finderIcon("Shaken.txt") { grab = moved }  // a failed menu bar drop can move Finder's window
         app.settingsStore.update { $0.shakeEnabled = false; $0.modifierActivationEnabled = true; $0.activationModifier = .shift }
         await pause(0.3)
         let modifierShelf = await shakeOpensShelf("modifier", flags: "shift", shake: 0)
