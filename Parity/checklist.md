@@ -16,7 +16,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | A2 ✅ | Don't open under cursor | Shelf never appears under the pointer during the shake (4.14) | U |
 | A3 ✅ | Modifier-key activation | Hold a modifier while dragging (default ⇧ Shift; picker of modifiers); toggle | U + M |
 | A4 ✅ | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
-| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. macOS 27 opens Mission Control when a drag stays at the top of the screen, so on macOS 27 Stash opens the shelf just below the icon as the drag comes near, moves the pointer down onto it, and the file is dropped on the shelf | U |
+| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. On macOS 27, which opens Mission Control when a drag stays at the top of the screen: a drag within 32 pt of the icon opens the shelf just below it, Stash deliberately moves the pointer down onto that shelf, and the file is dropped there | U |
 | A6 ✅ | Default shelf location | For shelves not created by shake: Top Right Corner, other corners, **Nearby Cursor**; also used by global shortcuts | U |
 | A7 ✅ | Ignored applications | List of apps where shake/modifier are disabled; add any app (custom apps); matches by bundle ID even when process name differs | L + U |
 | A8 ✅ | Works from Dock stacks / after Dock restart | Triggers keep working | M |
@@ -232,19 +232,22 @@ How the ✅ rows are verified, all in the `macos` workflow on macOS 27 (and re-r
   the status-message contrast measured from the captures (WCAG AA 4.5:1 over white and black).
 
 Stand-ins, where the runner cannot do the real thing (all called out in the self-test):
-- A4: the notch geometry is simulated; the runner has no notch. The notch is in the menu bar, so on macOS 27 a
-  drag there may open Mission Control (see A5). Not yet checked on a Mac with a notch.
-- A5 on macOS 27: the real drags stop 4 pt below the icon, because the driver cannot move the pointer the way a
-  hand does. The owner checked dragging all the way to the icon on their Mac.
+- A4: the notch geometry is simulated; the runner has no notch. Whether drop to notch works on macOS 27 is
+  unknown: the notch is in the menu bar, where macOS 27 opens Mission Control during drags, and the A5 handling
+  does not cover it.
+- A5 on macOS 27: CI's drags stop 4 pt below the icon, inside the area where Stash moves the pointer down. The
+  driver sets the pointer to absolute positions, so a longer drag would put it back in the menu bar. Dragging all
+  the way to the icon was checked by hand on the owner's Mac (2026-11-28).
 - I3–I5: Dropbox, Google Drive and OneDrive run against recorded API responses, not live accounts.
 - K5/B7: `screencapture` is replaced by a stand-in that records Stash's arguments, because macOS writes
   nothing without Screen Recording permission, which CI cannot grant to the app.
 - M4: a stand-in model; the runner has no Apple Intelligence.
 
-**Checked on the owner's Mac (2026-11-28).** A5 and P1 (the Quick Start guide) failed there, were fixed, and are now
-checked in CI on macOS 27 and 26 with real drags: shaking the guide's demo file opens a shelf, the guide's window
-has a Dock icon while it is open, and dragging a file to the menu bar icon, from Finder or from the demo file,
-opens exactly one shelf with the file on it.
+**Real-drag checks in CI on macOS 27 and 26 (since 2026-11-28):**
+- P1, the Quick Start guide: shaking its "Try it now" demo file opens a shelf. While the guide is open, Stash shows
+  in the Dock and ⌘-Tab (it is otherwise a menu bar app without a Dock icon).
+- A5: dragging a file to the menu bar icon, from Finder or from the guide's demo file, opens one shelf with the
+  file on it.
 
 **Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
