@@ -83,17 +83,20 @@ extension SelfTest {
 
         // A5: drag onto the menu bar icon and drop. On macOS 27 Mission Control would take the drop, so
         // a shelf opens below the icon and the pointer is kept out of the menu bar; the drop lands there.
+        // There the drag stops 4 pt below the icon: a real pointer moves by small steps and is moved
+        // down before it reaches the menu bar, but the driver posts absolute positions and would jump in.
         func dropOnMenuBarIcon(from start: NSPoint, _ label: String, expecting name: String) async {
             guard let bar = app.menuBar.statusButton?.window?.frame else {
                 check("menu bar icon on screen", false)
                 return
             }
             let before = shelves.openShelfCount
+            let guarded = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+            var end = NSPoint(x: bar.midX, y: guarded ? bar.minY - 4 : bar.midY)
             await drive("\(label)-drag", ["down \(Int(start.x)) \(Int(start.y))", "drag \(Int(start.x + 40)) \(Int(start.y + 10))",
-                                          "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600"])
+                                          "drag \(Int(end.x)) \(Int(end.y))", "sleep 600"])
             await capture("73-\(label)-at-menu-bar")
-            var end = NSPoint(x: bar.midX, y: bar.midY)
-            if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+            if guarded {
                 let opened = shelves.openShelfCount > before ? shelves.openShelves.last : nil
                 check("\(label): a shelf opens below the menu bar icon", opened != nil, "shelves \(before) → \(shelves.openShelfCount)")
                 check("\(label): the pointer stays out of the menu bar", NSEvent.mouseLocation.y < bar.minY, "\(NSEvent.mouseLocation) vs \(bar)")
