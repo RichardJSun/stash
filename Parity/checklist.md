@@ -16,7 +16,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | A2 ✅ | Don't open under cursor | Shelf never appears under the pointer during the shake (4.14) | U |
 | A3 ✅ | Modifier-key activation | Hold a modifier while dragging (default ⇧ Shift; picker of modifiers); toggle | U + M |
 | A4 ✅ | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
-| A5 ✅ | Drop on menu bar icon | Dropping on status item creates shelf | U |
+| A5 ✅ | Drop on menu bar icon | Dropping on status item creates shelf. macOS 27 opens Mission Control for drags at the top of the screen, so there a drag near the icon opens a shelf just below it and the pointer is kept out of the menu bar (as Dropzone 5 does) | U |
 | A6 ✅ | Default shelf location | For shelves not created by shake: Top Right Corner, other corners, **Nearby Cursor**; also used by global shortcuts | U |
 | A7 ✅ | Ignored applications | List of apps where shake/modifier are disabled; add any app (custom apps); matches by bundle ID even when process name differs | L + U |
 | A8 ✅ | Works from Dock stacks / after Dock restart | Triggers keep working | M |
@@ -232,11 +232,20 @@ How the ✅ rows are verified, all in the `macos` workflow on macOS 27 (and re-r
   the status-message contrast measured from the captures (WCAG AA 4.5:1 over white and black).
 
 Stand-ins, where the runner cannot do the real thing (all called out in the self-test):
-- A4: the notch geometry is simulated; the runner has no notch.
+- A4: the notch geometry is simulated; the runner has no notch. The notch drop target sits in the menu bar, so
+  on macOS 27 it probably meets the same Mission Control problem as A5 had; not yet checked on a notch Mac.
+- A5 on macOS 27: the driver ends the drag 4 pt below the icon, because it posts absolute positions and would jump
+  back into the menu bar after Stash moves the pointer down. The owner checked real dragging on their Mac.
 - I3–I5: Dropbox, Google Drive and OneDrive run against recorded API responses, not live accounts.
 - K5/B7: `screencapture` is replaced by a stand-in that records Stash's arguments, because macOS writes
   nothing without Screen Recording permission, which CI cannot grant to the app.
 - M4: a stand-in model; the runner has no Apple Intelligence.
+
+**Found on the owner's Mac (2026-11-28), fixed on `main` and checked in CI on macOS 27 and 26:**
+- **P1**: shaking the Quick Start demo file did nothing (a drag started inside Stash hides its mouse events from
+  the drag monitor), and the Quick Start window had no Dock icon.
+- **A5**: dropping on the menu bar icon opened Mission Control on macOS 27. The old check only simulated the drop;
+  the self-test now makes real drags from Finder and from the Quick Start demo file, and checks that one shelf opens.
 
 **Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
