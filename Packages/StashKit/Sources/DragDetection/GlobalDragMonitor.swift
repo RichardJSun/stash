@@ -111,6 +111,8 @@ public final class GlobalDragMonitor {
     private func guardMenuBarDrop(at point: NSPoint, icon: NSRect) {
         let decision = MenuBarDropGuard.decide(pointer: point, icon: icon)
         guard decision.opensShelf else { return }
+        // This drag has its shelf; the pointer moves below would otherwise read as a shake.
+        firedThisDrag = true
         if let target = decision.moveTo, let screenTop = NSScreen.screens.first?.frame.maxY {
             CGWarpMouseCursorPosition(CGPoint(x: target.x, y: screenTop - target.y))  // global display space is y-down
         }

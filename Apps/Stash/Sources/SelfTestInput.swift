@@ -99,6 +99,7 @@ extension SelfTest {
             if guarded {
                 let opened = shelves.openShelfCount > before ? shelves.openShelves.last : nil
                 check("\(label): a shelf opens below the menu bar icon", opened != nil, "shelves \(before) → \(shelves.openShelfCount)")
+                check("\(label): only that one shelf opens", shelves.openShelfCount == before + 1, "shelves \(before) → \(shelves.openShelfCount)")
                 check("\(label): the pointer stays out of the menu bar", NSEvent.mouseLocation.y < bar.minY, "\(NSEvent.mouseLocation) vs \(bar)")
                 if let frame = opened?.panel.frame {
                     end = NSPoint(x: frame.midX, y: frame.midY)
