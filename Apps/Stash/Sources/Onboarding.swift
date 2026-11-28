@@ -12,6 +12,7 @@ final class OnboardingController {
     static let lastVersionKey = "LastLaunchedVersion"
     private var window: NSWindow?
     private var whatsNew: NSWindow?
+    private var closeObservers: [NSObjectProtocol] = []
     unowned let app: AppController
 
     init(app: AppController) { self.app = app }
@@ -26,14 +27,15 @@ final class OnboardingController {
             w.titleVisibility = .hidden
             w.isMovableByWindowBackground = true
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: OnboardingView(model: app.settingsWindow.model) { [weak self] action in
-                self?.finish(action)
-            })
+            w.contentView = NSHostingView(rootView: OnboardingView(
+                model: app.settingsWindow.model,
+                onDemoDragMoved: { [weak self] in self?.app.dragMonitor.inAppDragMoved(to: $0) },
+                onFinish: { [weak self] in self?.finish($0) }))
             w.center()
+            leaveDockOnClose(w)
             window = w
         }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        present(window)
     }
 
     var isVisible: Bool { window?.isVisible == true }
@@ -66,16 +68,36 @@ final class OnboardingController {
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: WhatsNewView { [weak w] in w?.close() })
             w.center()
+            leaveDockOnClose(w)
             whatsNew = w
         }
+        present(whatsNew)
+    }
+
+    /// Stash is a menu bar app; these windows get a Dock icon (and ⌘-Tab) while they are open.
+    private func present(_ w: NSWindow?) {
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate()
-        whatsNew?.makeKeyAndOrderFront(nil)
+        w?.makeKeyAndOrderFront(nil)
+    }
+
+    private func leaveDockOnClose(_ w: NSWindow) {
+        closeObservers.append(NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: w, queue: .main
+        ) { [weak self, weak w] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let othersOpen = [self.window, self.whatsNew].contains { $0 != nil && $0 !== w && $0?.isVisible == true }
+                if !othersOpen { NSApp.setActivationPolicy(.accessory) }
+            }
+        })
     }
 }
 
 struct OnboardingView: View {
     enum Finish { case done, openSettings }
     @Bindable var model: SettingsModel
+    let onDemoDragMoved: (NSPoint) -> Void
     let onFinish: (Finish) -> Void
     @State private var page = 0
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
@@ -155,7 +177,7 @@ struct OnboardingView: View {
                 tip("shift", "Prefer a key? Turn on modifier activation in Settings")
             }
             .padding(.top, 8)
-            DemoFileTile()
+            DemoFileTile(onMove: onDemoDragMoved)
         }
     }
 
@@ -208,6 +230,7 @@ struct OnboardingView: View {
 /// "Try it": a real sample file to drag out of the guide and shake (P1, interactive demo drop).
 struct DemoFileTile: View {
     @State private var url = DemoFileTile.makeSample()
+    let onMove: (NSPoint) -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -219,7 +242,7 @@ struct DemoFileTile: View {
         }
         .padding(12)
         .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
+        .overlay { DemoDragSource(url: url, onMove: onMove) }
         .accessibilityElement(children: .combine)
         .accessibilityHint("Drag to try opening a shelf")
         .padding(.top, 6)
@@ -231,6 +254,43 @@ struct DemoFileTile: View {
             try? Data("Stash keeps this file on a shelf until you drop it somewhere.\n".utf8).write(to: url)
         }
         return url
+    }
+}
+
+/// An AppKit drag source, because a drag started inside Stash hides its mouse events from the global
+/// drag monitor; the session's moves are passed on so a shake still opens a shelf.
+private struct DemoDragSource: NSViewRepresentable {
+    let url: URL
+    let onMove: (NSPoint) -> Void
+
+    func makeNSView(context: Context) -> SourceView { SourceView() }
+    func updateNSView(_ view: SourceView, context: Context) {
+        view.url = url
+        view.onMove = onMove
+    }
+
+    final class SourceView: NSView, NSDraggingSource {
+        var url: URL?
+        var onMove: ((NSPoint) -> Void)?
+        private var mouseDownEvent: NSEvent?
+
+        override func mouseDown(with event: NSEvent) { mouseDownEvent = event }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let start = mouseDownEvent, let url,
+                  hypot(event.locationInWindow.x - start.locationInWindow.x, event.locationInWindow.y - start.locationInWindow.y) > 3
+            else { return }
+            mouseDownEvent = nil
+            let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+            let origin = convert(start.locationInWindow, from: nil)
+            item.setDraggingFrame(NSRect(x: origin.x - 20, y: origin.y - 20, width: 40, height: 40),
+                                  contents: NSWorkspace.shared.icon(forFile: url.path))
+            beginDraggingSession(with: [item], event: event, source: self)
+        }
+
+        func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
+
+        func draggingSession(_ session: NSDraggingSession, movedTo screenPoint: NSPoint) { onMove?(screenPoint) }
     }
 }
 

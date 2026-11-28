@@ -71,22 +71,30 @@ public final class GlobalDragMonitor {
                 dragging = isContentDrag
                 onDragStateChange?(isContentDrag)
             }
-            guard isContentDrag, !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
-            let point = NSEvent.mouseLocation
-            let held = NSEvent.modifierFlags.union(event.modifierFlags)
-            if configuration.modifierEnabled, held.contains(Self.flags(configuration.modifier)) {
-                fire(at: point, reason: "modifier")
-                return
-            }
-            if configuration.shakeEnabled,
-               detector.feed(.init(x: point.x, y: point.y, time: event.timestamp)) {
-                fire(at: point, reason: "shake")
-            }
+            guard isContentDrag else { return }
+            dragMoved(to: NSEvent.mouseLocation, time: event.timestamp, flags: event.modifierFlags)
         case .leftMouseUp:
             if dragging { dragging = false; onDragStateChange?(false) }
             detector.reset()
         default:
             break
+        }
+    }
+
+    /// Feeds a drag that Stash itself started (its drag session hides the mouse events from both monitors).
+    public func inAppDragMoved(to point: NSPoint) {
+        dragMoved(to: point, time: ProcessInfo.processInfo.systemUptime, flags: [])
+    }
+
+    private func dragMoved(to point: NSPoint, time: TimeInterval, flags: NSEvent.ModifierFlags) {
+        guard !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
+        let held = NSEvent.modifierFlags.union(flags)
+        if configuration.modifierEnabled, held.contains(Self.flags(configuration.modifier)) {
+            fire(at: point, reason: "modifier")
+            return
+        }
+        if configuration.shakeEnabled, detector.feed(.init(x: point.x, y: point.y, time: time)) {
+            fire(at: point, reason: "shake")
         }
     }
 

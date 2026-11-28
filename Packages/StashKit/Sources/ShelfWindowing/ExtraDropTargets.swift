@@ -93,8 +93,11 @@ public final class DropTargetView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     public override func hitTest(_ point: NSPoint) -> NSView? {
-        // Let clicks fall through to the status item button; only drags target this view.
-        NSApp.currentEvent?.type == .leftMouseDown || NSApp.currentEvent?.type == .rightMouseDown ? nil : super.hitTest(point)
+        // Let clicks fall through to the status item button; only drags target this view. During a drag
+        // that started in another Stash window the current event is still that window's mouse-down.
+        guard let event = NSApp.currentEvent, event.window === window,
+              event.type == .leftMouseDown || event.type == .rightMouseDown else { return super.hitTest(point) }
+        return nil
     }
 
     public override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { onHover?(true); return .copy }

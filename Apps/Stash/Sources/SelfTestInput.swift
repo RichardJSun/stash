@@ -88,7 +88,7 @@ extension SelfTest {
                                          "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600", "up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
             for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
             check("real drag onto the menu bar icon opens a shelf",
-                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } }, "shelves \(before) → \(shelves.openShelfCount)")
+                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } }, "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), event \(String(describing: NSApp.currentEvent?.type))")
         } else {
             check("menu bar icon on screen", false)
         }
@@ -98,7 +98,10 @@ extension SelfTest {
         // on the menu bar icon must work too.
         app.onboarding.show()
         await pause(0.6)
-        await drive("onboarding-continue", ["key 36", "sleep 600"])
+        if let next = await axCenter(of: "Continue", in: "io.github.richardjsun.stash") {
+            await drive("onboarding-continue", ["click \(Int(next.x)) \(Int(next.y))", "sleep 600"])
+        }
+        await capture("72-onboarding-try-it")
         if let tile = await axCenter(of: "Try it now*", in: "io.github.richardjsun.stash") {
             let before = shelves.openShelfCount
             await drive("demo-shake", ["down \(Int(tile.x)) \(Int(tile.y))", "drag \(Int(tile.x + 60)) \(Int(tile.y + 10))",
@@ -207,7 +210,7 @@ extension SelfTest {
         }
         check("Share extension adds the file to a shelf",
               shelves.openShelves.contains { $0.model.shelf.items.contains { $0.url.standardizedFileURL == url.standardizedFileURL } },
-              "shelves \(before) → \(shelves.openShelfCount)")
+              "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), event \(String(describing: NSApp.currentEvent?.type))")
         await capture("71-share-extension")
         shelves.closeAll()
     }
