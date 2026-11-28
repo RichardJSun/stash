@@ -253,12 +253,10 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
 **Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
   and a signed-in iCloud account (decision D8).
-- **N4 Control Center controls, N5 desktop widget**: both come from Stash's widget extension, which registers
-  with macOS (`pluginkit` in CI). The five controls are New Shelf, Clipboard Shelf, Open Last Shelf, Close Shelves
-  and Dock Shelves; the Recent Shelves widget lists recently closed and pinned shelves. Each control and each widget
-  row opens a `stash://` link that the app handles. The runner never opens macOS's widget gallery or Control
-  Gallery, so adding and showing them has to be checked on a real Mac. On the owner's Mac (2026-11-28) the Control
-  Gallery lists all five controls. The self-test opens each link as written in the extension's source (so a link
-  the app no longer understands fails the test) and checks that each control does what its name says, that a
-  closed shelf appears in the widget's data, and that its row's link reopens it with its file. Still unchecked:
-  pressing the controls in Control Center and seeing the widget on the desktop.
+- **N4 Control Center controls, N5 desktop widget**: unchecked are pressing the controls in Control Center and
+  seeing the widget on the desktop, because the runner never opens macOS's widget gallery or Control Gallery.
+  Both come from Stash's widget extension; CI checks with `pluginkit` that macOS registers it. The five controls
+  are New Shelf, Clipboard Shelf, Open Last Shelf, Close Shelves and Dock Shelves; the Recent Shelves widget lists
+  recently closed and pinned shelves. Each control and widget row opens a `stash://` link. The self-test opens the
+  extension's links and checks that each control does what its name says and that a widget row reopens its shelf.
+  On the owner's Mac (2026-11-28) the Control Gallery lists all five controls.
