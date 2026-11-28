@@ -27,6 +27,12 @@ public final class GlobalDragMonitor {
     public var onDragStateChange: ((Bool) -> Void)?
     /// Suppresses triggers while true (e.g. while a drag is over an existing shelf).
     public var isSuppressed: () -> Bool = { false }
+    /// The menu bar icon's screen frame, when it is shown (A5).
+    public var menuBarIconFrame: () -> NSRect? = { nil }
+    /// A drag approached the menu bar icon; the pointer was kept below the menu bar (macOS 27).
+    public var onMenuBarIconApproach: ((NSRect) -> Void)?
+    private let guardsMenuBarDrops = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+    private var approachedMenuBarThisDrag = false
 
     private var monitors: [Any] = []
     private var detector = ShakeDetector()
@@ -64,6 +70,7 @@ public final class GlobalDragMonitor {
             changeCountAtMouseDown = dragPasteboard.changeCount
             detector.reset()
             firedThisDrag = false
+            approachedMenuBarThisDrag = false
             ignoredThisDrag = configuration.ignoredBundleIDs.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
         case .leftMouseDragged:
             let isContentDrag = dragPasteboard.changeCount != changeCountAtMouseDown
@@ -87,6 +94,7 @@ public final class GlobalDragMonitor {
     }
 
     private func dragMoved(to point: NSPoint, time: TimeInterval, flags: NSEvent.ModifierFlags) {
+        if guardsMenuBarDrops, let icon = menuBarIconFrame() { guardMenuBarDrop(at: point, icon: icon) }
         guard !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
         let held = NSEvent.modifierFlags.union(flags)
         if configuration.modifierEnabled, held.contains(Self.flags(configuration.modifier)) {
@@ -95,6 +103,20 @@ public final class GlobalDragMonitor {
         }
         if configuration.shakeEnabled, detector.feed(.init(x: point.x, y: point.y, time: time)) {
             fire(at: point, reason: "shake")
+        }
+    }
+
+    /// Mission Control opens when a drag lingers at the top of the screen, so the icon never gets the
+    /// drop: open a shelf below it instead and move the pointer out of the menu bar.
+    private func guardMenuBarDrop(at point: NSPoint, icon: NSRect) {
+        let decision = MenuBarDropGuard.decide(pointer: point, icon: icon)
+        guard decision.opensShelf else { return }
+        if let target = decision.moveTo, let screenTop = NSScreen.screens.first?.frame.maxY {
+            CGWarpMouseCursorPosition(CGPoint(x: target.x, y: screenTop - target.y))  // global display space is y-down
+        }
+        if !approachedMenuBarThisDrag {
+            approachedMenuBarThisDrag = true
+            onMenuBarIconApproach?(icon)
         }
     }
 

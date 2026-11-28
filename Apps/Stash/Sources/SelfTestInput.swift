@@ -81,27 +81,36 @@ extension SelfTest {
         }
         shelves.closeAll()
 
-        // A5: a real Finder drag dropped on the menu bar icon opens a shelf with the file
-        if let bar = app.menuBar.statusButton?.window?.frame,
-           let target = app.menuBar.statusButton?.subviews.compactMap({ $0 as? DropTargetView }).first {
+        // A5: drag onto the menu bar icon and drop. On macOS 27 Mission Control would take the drop, so
+        // a shelf opens below the icon and the pointer is kept out of the menu bar; the drop lands there.
+        func dropOnMenuBarIcon(from start: NSPoint, _ label: String, expecting name: String) async {
+            guard let bar = app.menuBar.statusButton?.window?.frame else {
+                check("menu bar icon on screen", false)
+                return
+            }
             let before = shelves.openShelfCount
-            var entered = false
-            target.onHover = { if $0 { entered = true } }
-            defer { target.onHover = nil }
-            await drive("menubar-drag", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 60)) \(Int(grab.y + 10))",
-                                         "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600"])
-            await capture("73-drag-over-menu-bar-icon")
-            let hit = target.hitTest(NSPoint(x: target.frame.midX, y: target.frame.midY))
-            print("SELFTEST INFO menu bar drag: entered \(entered), hitTest \(String(describing: hit)), window level \(target.window?.level.rawValue ?? -1)")
-            await drive("menubar-drop", ["up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
-            for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
-            check("real drag onto the menu bar icon opens a shelf",
-                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } },
-                  "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), drag entered the icon: \(entered)")
-        } else {
-            check("menu bar icon on screen", false)
+            await drive("\(label)-drag", ["down \(Int(start.x)) \(Int(start.y))", "drag \(Int(start.x + 40)) \(Int(start.y + 10))",
+                                          "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600"])
+            await capture("73-\(label)-at-menu-bar")
+            var end = NSPoint(x: bar.midX, y: bar.midY)
+            if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+                let opened = shelves.openShelfCount > before ? shelves.openShelves.last : nil
+                check("\(label): a shelf opens below the menu bar icon", opened != nil, "shelves \(before) → \(shelves.openShelfCount)")
+                check("\(label): the pointer stays out of the menu bar", NSEvent.mouseLocation.y < bar.minY, "\(NSEvent.mouseLocation) vs \(bar)")
+                if let frame = opened?.panel.frame {
+                    end = NSPoint(x: frame.midX, y: frame.midY)
+                    await drive("\(label)-to-shelf", ["drag \(Int(end.x)) \(Int(end.y))", "sleep 400"])
+                }
+            }
+            await drive("\(label)-drop", ["up \(Int(end.x)) \(Int(end.y))", "sleep 500"])
+            let landed = { self.shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == name } } }
+            for _ in 0..<30 where !landed() { await pause(0.1) }
+            check("\(label): the dropped file lands on a shelf", landed(), "shelves \(before) → \(shelves.openShelfCount), icon at \(bar)")
         }
+        await dropOnMenuBarIcon(from: grab, "menubar", expecting: "Shaken.txt")
         shelves.closeAll()
+        await pause(1)
+        if let moved = await finderIcon("Shaken.txt") { grab = moved }  // Mission Control may have moved the window
 
         // P1: the onboarding "Try it now" file is dragged from inside Stash: shaking it and dropping it
         // on the menu bar icon must work too.
@@ -121,13 +130,7 @@ extension SelfTest {
             check("shaking the onboarding demo file opens a shelf", shelves.openShelfCount > before)
             await drive("demo-shake-cancel", ["key 53", "sleep 300", "up \(Int(tile.x)) \(Int(tile.y))", "sleep 300"])
             shelves.closeAll()
-            if let bar = app.menuBar.statusButton?.window?.frame {
-                await drive("demo-menubar", ["down \(Int(tile.x)) \(Int(tile.y))", "drag \(Int(tile.x + 40)) \(Int(tile.y + 10))",
-                                             "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600", "up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
-                for _ in 0..<30 where shelves.openShelfCount == 0 { await pause(0.1) }
-                check("dropping the onboarding demo file on the menu bar icon opens a shelf",
-                      shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Welcome to Stash.txt" } })
-            }
+            await dropOnMenuBarIcon(from: tile, "demo-menubar", expecting: "Welcome to Stash.txt")
         } else {
             check("onboarding demo file on screen", false)
         }

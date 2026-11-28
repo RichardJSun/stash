@@ -90,6 +90,8 @@ final class AppController {
             let point = NSEvent.mouseLocation
             return self?.shelves.openShelves.contains { $0.panel.isVisible && $0.panel.frame.insetBy(dx: -20, dy: -20).contains(point) } ?? false
         }
+        dragMonitor.menuBarIconFrame = { [weak self] in self?.menuBar.statusButton?.window?.frame }
+        dragMonitor.onMenuBarIconApproach = { [weak self] icon in self?.menuBarShelf(below: NSPoint(x: icon.midX, y: icon.minY)) }
         dragMonitor.start()
 
         settingsObserver = NotificationCenter.default.addObserver(forName: SettingsStore.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -229,8 +231,12 @@ final class AppController {
 
     /// A5: drop on the menu bar icon.
     func droppedOnMenuBar(_ info: NSDraggingInfo, near point: NSPoint) -> Bool {
-        let window = shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: point.x, y: point.y - 140)))
-        return window.receiveDrop(info, at: nil)
+        menuBarShelf(below: point).receiveDrop(info, at: nil)
+    }
+
+    @discardableResult
+    func menuBarShelf(below point: NSPoint) -> ShelfWindowController {
+        shelves.showShelf(Shelf(), placement: .centred(NSPoint(x: point.x, y: point.y - 140)))
     }
 }
 #endif
