@@ -253,8 +253,8 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
 **Still 🟨: the owner will check these on their Mac (decided 2026-11-27):**
 - **I2 iCloud Drive**: needs a build signed with an Apple team that has the iCloud container entitlement,
   and a signed-in iCloud account (decision D8).
-- **N4 Control Center controls, N5 desktop widget**: unchecked are pressing the controls in Control Center and
-  seeing the widget on the desktop, because the runner never opens macOS's widget gallery or Control Gallery.
+- **N4 Control Center controls, N5 desktop widget**: not yet checked are pressing each control in Control Center
+  and placing the widget on the desktop, because the runner never opens macOS's widget gallery or Control Gallery.
   Both come from Stash's widget extension; CI checks with `pluginkit` that macOS registers it. The five controls
   are New Shelf, Clipboard Shelf, Open Last Shelf, Close Shelves and Dock Shelves; the Recent Shelves widget lists
   recently closed and pinned shelves. Each control and widget row opens a `stash://` link. The self-test opens the
