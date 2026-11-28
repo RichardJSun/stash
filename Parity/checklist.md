@@ -16,7 +16,7 @@ Every ✅ row needs a test reference or a capture in `Parity/captures/`.
 | A2 ✅ | Don't open under cursor | Shelf never appears under the pointer during the shake (4.14) | U |
 | A3 ✅ | Modifier-key activation | Hold a modifier while dragging (default ⇧ Shift; picker of modifiers); toggle | U + M |
 | A4 ✅ | Drop to notch | Drop on MacBook notch → new shelf; only shown when a notch screen exists; highlight glow: Always / When hovering / Off; survives display reconnect / wake | M |
-| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. On macOS 27, Mission Control opens when a drag stays at the top of the screen. So when the pointer comes within 32 pt of the icon, a shelf opens just below it and Stash moves the pointer down onto that shelf, out of the menu bar, and you release the file over it | U |
+| A5 ✅ | Drop on menu bar icon | Dropping a file on the menu bar icon opens a shelf with it. On macOS 27, Mission Control opens when a drag stays at the top of the screen. So on macOS 27 only, when the pointer comes within 32 pt of the icon, a shelf opens just below it and Stash moves the pointer down onto that shelf, out of the menu bar, and you release the file over it | U |
 | A6 ✅ | Default shelf location | For shelves not created by shake: Top Right Corner, other corners, **Nearby Cursor**; also used by global shortcuts | U |
 | A7 ✅ | Ignored applications | List of apps where shake/modifier are disabled; add any app (custom apps); matches by bundle ID even when process name differs | L + U |
 | A8 ✅ | Works from Dock stacks / after Dock restart | Triggers keep working | M |
@@ -235,7 +235,7 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
 - A4: the notch geometry is simulated; the runner has no notch. Whether drop to notch works on macOS 27 is
   unknown: the notch is in the menu bar, where macOS 27 opens Mission Control during drags, and the pointer move
   described in A5 does not cover it.
-- A5 on macOS 27: CI's drags stop 4 pt below the icon, inside the area where Stash moves the pointer down. The
+- A5 on macOS 27: CI's drags stop 4 pt below the icon, inside the 32 pt zone where Stash moves the pointer down. The
   driver sets the pointer to fixed positions, so after Stash moves the pointer down, the driver's next step would
   put it back in the menu bar. Dragging all the way to the icon was checked by hand on the owner's Mac (2026-11-28).
 - I3–I5: Dropbox, Google Drive and OneDrive run against recorded API responses, not live accounts.
