@@ -778,11 +778,14 @@ final class SelfTest {
         app.onboarding.show()
         await pause(0.6)
         check("quick start opens", app.onboarding.isVisible)
+        check("quick start shows a Dock icon", NSApp.activationPolicy() == .regular)
         await capture("onboarding")
         app.menuBar.openWhatsNew?()
         await pause(0.4)
         await capture("whats-new")
         app.onboarding.closeAll()
+        await pause(0.2)
+        check("Dock icon goes away when onboarding closes", NSApp.activationPolicy() == .accessory)
 
         // Intelligent Shelf Naming (M4) with a stand-in model
         app.namer.generator = { prompt in prompt.contains("Atlas brief.txt") ? "\"Atlas Launch.\"" : nil }

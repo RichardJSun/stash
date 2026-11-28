@@ -81,6 +81,45 @@ extension SelfTest {
         }
         shelves.closeAll()
 
+        // A5: a real Finder drag dropped on the menu bar icon opens a shelf with the file
+        if let bar = app.menuBar.statusButton?.window?.frame {
+            let before = shelves.openShelfCount
+            await drive("menubar-drop", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 60)) \(Int(grab.y + 10))",
+                                         "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600", "up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
+            for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
+            check("real drag onto the menu bar icon opens a shelf",
+                  shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } }, "shelves \(before) → \(shelves.openShelfCount)")
+        } else {
+            check("menu bar icon on screen", false)
+        }
+        shelves.closeAll()
+
+        // P1: the onboarding "Try it now" file is dragged from inside Stash: shaking it and dropping it
+        // on the menu bar icon must work too.
+        app.onboarding.show()
+        await pause(0.6)
+        await drive("onboarding-continue", ["key 36", "sleep 600"])
+        if let tile = await axCenter(of: "Try it now*", in: "io.github.richardjsun.stash") {
+            let before = shelves.openShelfCount
+            await drive("demo-shake", ["down \(Int(tile.x)) \(Int(tile.y))", "drag \(Int(tile.x + 60)) \(Int(tile.y + 10))",
+                                       "drag \(Int(tile.x + 140)) \(Int(tile.y + 20))", "sleep 150", "shake 5", "sleep 400"])
+            for _ in 0..<30 where shelves.openShelfCount == before { await pause(0.1) }
+            check("shaking the onboarding demo file opens a shelf", shelves.openShelfCount > before)
+            await drive("demo-shake-cancel", ["key 53", "sleep 300", "up \(Int(tile.x)) \(Int(tile.y))", "sleep 300"])
+            shelves.closeAll()
+            if let bar = app.menuBar.statusButton?.window?.frame {
+                await drive("demo-menubar", ["down \(Int(tile.x)) \(Int(tile.y))", "drag \(Int(tile.x + 40)) \(Int(tile.y + 10))",
+                                             "drag \(Int(bar.midX)) \(Int(bar.midY))", "sleep 600", "up \(Int(bar.midX)) \(Int(bar.midY))", "sleep 500"])
+                for _ in 0..<30 where shelves.openShelfCount == 0 { await pause(0.1) }
+                check("dropping the onboarding demo file on the menu bar icon opens a shelf",
+                      shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Welcome to Stash.txt" } })
+            }
+        } else {
+            check("onboarding demo file on screen", false)
+        }
+        app.onboarding.closeAll()
+        shelves.closeAll()
+
         // A3: modifier-key activation (shake off, hold ⇧)
         app.settingsStore.update { $0.shakeEnabled = false; $0.modifierActivationEnabled = true; $0.activationModifier = .shift }
         await pause(0.3)
