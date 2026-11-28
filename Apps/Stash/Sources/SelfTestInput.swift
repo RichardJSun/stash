@@ -210,7 +210,7 @@ extension SelfTest {
         }
         check("Share extension adds the file to a shelf",
               shelves.openShelves.contains { $0.model.shelf.items.contains { $0.url.standardizedFileURL == url.standardizedFileURL } },
-              "shelves \(before) → \(shelves.openShelfCount), icon at \(bar), event \(String(describing: NSApp.currentEvent?.type))")
+              "shelves \(before) → \(shelves.openShelfCount)")
         await capture("71-share-extension")
         shelves.closeAll()
     }
