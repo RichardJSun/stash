@@ -255,4 +255,8 @@ Stand-ins, where the runner cannot do the real thing (all called out in the self
   and a signed-in iCloud account (decision D8).
 - **N4 Control Center controls, N5 desktop widget**: the extension registers with the system (`pluginkit`
   in CI), but the runner's desktop never opens the widget gallery or the Control Center editor, so adding
-  and rendering them has to be checked on a real Mac.
+  and rendering them has to be checked on a real Mac. On the owner's Mac (2026-11-28), macOS's Control Gallery
+  lists all five Stash controls. The self-test runs the links the controls and the widget's rows open, exactly
+  as the extension writes them: each control does what its name says, a closed shelf appears in the widget's
+  data, and its row's link reopens it with its file. Still unchecked: pressing the controls in Control Center
+  and seeing the widget on the desktop.

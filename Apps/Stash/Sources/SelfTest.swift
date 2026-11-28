@@ -628,6 +628,34 @@ final class SelfTest {
         check("widget snapshot written", fm.fileExists(atPath: json.path)
               && ((try? JSONSerialization.jsonObject(with: Data(contentsOf: json)) as? [Any])?.isEmpty == false))
 
+        // N4/N5: the links exactly as the widget extension writes them (Extensions/Widgets/StashWidgets.swift).
+        // Adding the controls and the widget in macOS's galleries is checked by hand; this checks what they open.
+        let controlLinks: [(String, StashURL)] = [
+            ("stash://new-shelf", .newShelf), ("stash://clipboard-shelf", .clipboardShelf), ("stash://reopen-last", .reopenLastShelf),
+            ("stash://close-all", .closeAllShelves), ("stash://toggle-docking", .toggleDocking),
+        ]
+        for (link, command) in controlLinks {
+            check("widget extension link \(link)", URL(string: link).flatMap(StashURL.init) == command)
+        }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("copied before the Clipboard Shelf control", forType: .string)
+        app.openURLs([URL(string: "stash://clipboard-shelf")!])
+        check("Clipboard Shelf control opens a shelf with the clipboard",
+              shelves.openShelfCount == 1 && shelves.openShelves.last?.model.shelf.items.first?.kind == .text)
+        shelves.closeAll()
+        app.openURLs([StashURL.add([file]).url])
+        if let closed = shelves.openShelves.last?.model.shelf.id {
+            shelves.closeAll()
+            let rows = (try? JSONDecoder().decode([WidgetSnapshot.Entry].self, from: Data(contentsOf: json))) ?? []
+            check("Recent Shelves widget lists the closed shelf", rows.contains { $0.id == closed && $0.count == 1 }, "\(rows.count) rows")
+            app.openURLs([URL(string: "stash://open-shelf?id=\(closed.uuidString)")!])
+            check("a Recent Shelves row reopens that shelf with its file",
+                  shelves.openShelves.contains { $0.model.shelf.id == closed && $0.model.shelf.items.first?.url == file })
+            shelves.closeAll()
+        } else {
+            check("stash://add opens a shelf for the widget check", false)
+        }
+
         // Bundled integrations (N7)
         check("Raycast scripts bundled", Bundle.main.url(forResource: "Raycast", withExtension: nil) != nil)
     }
