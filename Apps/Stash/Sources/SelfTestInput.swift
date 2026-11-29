@@ -116,6 +116,38 @@ extension SelfTest {
         await pause(1)
         if let moved = await finderIcon("Shaken.txt") { grab = moved }  // Mission Control may have moved the window
 
+        // A4 on macOS 27: a drag towards the notch gets the same treatment as the menu bar icon. CI Macs
+        // have no notch, so a stand-in notch sits at the top centre of the screen.
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27, let screen = NSScreen.main {
+            let top = screen.frame.maxY, safe: CGFloat = 32
+            let notch = NSRect(x: screen.frame.midX - 94, y: top - safe, width: 188, height: safe)
+            app.notchFramesOverride = [notch]
+            app.settingsStore.update { $0.dropToNotchEnabled = true }
+            defer { app.notchFramesOverride = nil }
+            let before = shelves.openShelfCount
+            var end = NSPoint(x: notch.midX, y: notch.minY - 4)
+            await drive("notch-drag", ["down \(Int(grab.x)) \(Int(grab.y))", "drag \(Int(grab.x + 40)) \(Int(grab.y + 10))",
+                                       "drag \(Int(end.x)) \(Int(end.y))", "sleep 600"])
+            await capture("74-notch-approach")
+            let opened = shelves.openShelfCount > before ? shelves.openShelves.last : nil
+            check("notch: a shelf opens below the notch", opened.map { $0.panel.frame.maxY <= notch.minY + 1 && abs($0.panel.frame.midX - notch.midX) < 2 } == true,
+                  "\(opened?.panel.frame ?? .zero) vs \(notch)")
+            check("notch: the pointer stays below the notch", NSEvent.mouseLocation.y < notch.minY, "\(NSEvent.mouseLocation)")
+            if let frame = opened?.panel.frame {
+                end = NSPoint(x: frame.midX, y: frame.midY)
+                await drive("notch-to-shelf", ["drag \(Int(end.x)) \(Int(end.y))", "sleep 400"])
+            }
+            await drive("notch-drop", ["up \(Int(end.x)) \(Int(end.y))", "sleep 500"])
+            let landed = { self.shelves.openShelves.contains { $0.model.shelf.items.contains { $0.name == "Shaken.txt" } } }
+            for _ in 0..<30 where !landed() { await pause(0.1) }
+            check("notch: the dropped file lands on the shelf", landed())
+            shelves.closeAll()
+            await pause(1)
+            if let moved = await finderIcon("Shaken.txt") { grab = moved }
+        } else {
+            print("SELFTEST SKIP notch guard (macOS 27 only)")
+        }
+
         // P1: the onboarding "Try it now" file is dragged from inside Stash: shaking it and dropping it
         // on the menu bar icon must work too.
         app.onboarding.show()

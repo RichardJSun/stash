@@ -26,3 +26,12 @@ private let icon = CGRect(x: 752, y: 738, width: 38, height: 30)
 @Test func noIconFrameDoesNothing() {
     #expect(MenuBarDropGuard.decide(pointer: CGPoint(x: 771, y: 753), icon: .zero).opensShelf == false)
 }
+
+/// A 188×32 notch centred at the top of a 1512×982 screen (the same guard keeps drops on it, A4).
+private let notch = CGRect(x: 662, y: 950, width: 188, height: 32)
+
+@Test func approachingTheNotchOpensAShelfAndKeepsThePointerBelowIt() {
+    #expect(MenuBarDropGuard.decide(pointer: CGPoint(x: 756, y: 600), icon: notch).opensShelf == false)
+    #expect(MenuBarDropGuard.decide(pointer: CGPoint(x: 700, y: 930), icon: notch) == .init(opensShelf: true, moveTo: nil))
+    #expect(MenuBarDropGuard.decide(pointer: CGPoint(x: 756, y: 960), icon: notch) == .init(opensShelf: true, moveTo: CGPoint(x: 756, y: 926)))
+}

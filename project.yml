@@ -12,7 +12,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.1.1"
     CURRENT_PROJECT_VERSION: "1"
     # Free, personal-use build: ad-hoc signing, no Developer ID or notarization (plan §7).
     CODE_SIGN_IDENTITY: "-"
