@@ -98,6 +98,16 @@ final class AppController {
             self?.shelves.showShelf(Shelf(), placement: .frame(NSRect(x: icon.midX - size.width / 2, y: icon.minY - size.height,
                                                                       width: size.width, height: size.height)))
         }
+        // A4 on macOS 27: the same guard for the notch, which also sits at the top of the screen.
+        dragMonitor.notchFrames = { [weak self] in
+            guard let self, settings.dropToNotchEnabled else { return [] }
+            return notchFramesOverride ?? NSScreen.screens.compactMap(NotchDropWindow.notchRect(on:))
+        }
+        dragMonitor.onNotchApproach = { [weak self] notch in
+            let size = ShelfMetrics.collapsedSize
+            self?.shelves.showShelf(Shelf(), placement: .frame(NSRect(x: notch.midX - size.width / 2, y: notch.minY - size.height,
+                                                                      width: size.width, height: size.height)))
+        }
         dragMonitor.start()
 
         settingsObserver = NotificationCenter.default.addObserver(forName: SettingsStore.didChange, object: nil, queue: .main) { [weak self] _ in
@@ -206,6 +216,8 @@ final class AppController {
     // MARK: Notch (A4)
 
     var notchWindowCount: Int { notchWindows.count }
+    /// Stands in for the screens' notches in the self-test (CI Macs have none).
+    var notchFramesOverride: [NSRect]?
 
     func rebuildNotchWindows() {
         notchWindows.forEach { $0.orderOut(nil) }

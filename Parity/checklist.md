@@ -232,9 +232,10 @@ How the ✅ rows are verified, all in the `macos` workflow on macOS 27 (and re-r
   the status-message contrast measured from the captures (WCAG AA 4.5:1 over white and black).
 
 Stand-ins, where the runner cannot do the real thing (all called out in the self-test):
-- A4: the notch geometry is simulated; the runner has no notch. Whether drop to notch works on macOS 27 is
-  unknown: the notch is in the menu bar, where macOS 27 opens Mission Control during drags, and the pointer move
-  described in A5 does not cover it.
+- A4: the runner has no notch, so the notch is a stand-in rectangle at the top centre of the screen. Since 0.1.1, on
+  macOS 27 a drag towards the notch gets the A5 treatment (a shelf opens just below it and the pointer is moved
+  onto that shelf, so Mission Control never takes the drop); CI checks this with a real Finder drag. Not yet
+  tried on a Mac with a real notch.
 - A5 on macOS 27: CI's drags stop 4 pt below the icon, inside the 32 pt zone where Stash moves the pointer down. The
   driver sets the pointer to fixed positions, so after Stash moves the pointer down, the driver's next step would
   put it back in the menu bar. Dragging all the way to the icon was checked by hand on the owner's Mac (2026-11-28).

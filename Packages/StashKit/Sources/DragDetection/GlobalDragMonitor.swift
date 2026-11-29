@@ -31,8 +31,13 @@ public final class GlobalDragMonitor {
     public var menuBarIconFrame: () -> NSRect? = { nil }
     /// A drag approached the menu bar icon; the pointer was kept below the menu bar (macOS 27).
     public var onMenuBarIconApproach: ((NSRect) -> Void)?
+    /// The notch rectangles of screens that have one, when Drop to Notch is on (A4).
+    public var notchFrames: () -> [NSRect] = { [] }
+    /// A drag approached a notch; the pointer was kept below the menu bar (macOS 27).
+    public var onNotchApproach: ((NSRect) -> Void)?
     private let guardsMenuBarDrops = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
     private var approachedMenuBarThisDrag = false
+    private var approachedNotchThisDrag = false
 
     private var monitors: [Any] = []
     private var detector = ShakeDetector()
@@ -71,6 +76,7 @@ public final class GlobalDragMonitor {
             detector.reset()
             firedThisDrag = false
             approachedMenuBarThisDrag = false
+            approachedNotchThisDrag = false
             ignoredThisDrag = configuration.ignoredBundleIDs.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
         case .leftMouseDragged:
             let isContentDrag = dragPasteboard.changeCount != changeCountAtMouseDown
@@ -94,7 +100,14 @@ public final class GlobalDragMonitor {
     }
 
     private func dragMoved(to point: NSPoint, time: TimeInterval, flags: NSEvent.ModifierFlags) {
-        if guardsMenuBarDrops, let icon = menuBarIconFrame() { guardMenuBarDrop(at: point, icon: icon) }
+        if guardsMenuBarDrops {
+            if let icon = menuBarIconFrame() {
+                guardTopDrop(at: point, target: icon, approached: &approachedMenuBarThisDrag, notify: onMenuBarIconApproach)
+            }
+            for notch in notchFrames() {
+                guardTopDrop(at: point, target: notch, approached: &approachedNotchThisDrag, notify: onNotchApproach)
+            }
+        }
         guard !ignoredThisDrag, !firedThisDrag, !isSuppressed() else { return }
         let held = NSEvent.modifierFlags.union(flags)
         if configuration.modifierEnabled, held.contains(Self.flags(configuration.modifier)) {
@@ -106,19 +119,20 @@ public final class GlobalDragMonitor {
         }
     }
 
-    /// Mission Control opens when a drag lingers at the top of the screen, so the icon never gets the
-    /// drop: open a shelf below it instead and move the pointer out of the menu bar.
-    private func guardMenuBarDrop(at point: NSPoint, icon: NSRect) {
-        let decision = MenuBarDropGuard.decide(pointer: point, icon: icon)
+    /// Mission Control opens when a drag lingers at the top of the screen, so a target up there (the
+    /// menu bar icon, the notch) never gets the drop: open a shelf below it instead and move the
+    /// pointer out of the menu bar.
+    private func guardTopDrop(at point: NSPoint, target: NSRect, approached: inout Bool, notify: ((NSRect) -> Void)?) {
+        let decision = MenuBarDropGuard.decide(pointer: point, icon: target)
         guard decision.opensShelf else { return }
         // This drag has its shelf; the pointer moves below would otherwise read as a shake.
         firedThisDrag = true
-        if let target = decision.moveTo, let screenTop = NSScreen.screens.first?.frame.maxY {
-            CGWarpMouseCursorPosition(CGPoint(x: target.x, y: screenTop - target.y))  // global display space is y-down
+        if let moveTo = decision.moveTo, let screenTop = NSScreen.screens.first?.frame.maxY {
+            CGWarpMouseCursorPosition(CGPoint(x: moveTo.x, y: screenTop - moveTo.y))  // global display space is y-down
         }
-        if !approachedMenuBarThisDrag {
-            approachedMenuBarThisDrag = true
-            onMenuBarIconApproach?(icon)
+        if !approached {
+            approached = true
+            notify?(target)
         }
     }
 
